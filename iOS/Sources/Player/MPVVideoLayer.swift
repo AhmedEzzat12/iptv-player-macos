@@ -231,6 +231,13 @@ final class MPVRenderer: @unchecked Sendable {
                 drawCurrentFrame()
             }
         }
+        if active, !background, usesSampleBuffers {
+            // Opening in the app (the PiP button, or the automatic start as the app is left): onto the CPU now,
+            // while the GPU is still allowed, off the main thread, so the window's animation doesn't wait for it.
+            // Done on entering the background instead, it blocked the main thread mid-animation, and leaving the app
+            // with the window open then needs no switch at all.
+            switchQueue.async { [weak self] in self?.useSoftware(true) }
+        }
         if !active {
             if background {
                 switchQueue.sync { setSuspended(true) }
@@ -431,10 +438,11 @@ final class MPVRenderer: @unchecked Sendable {
         return true
     }
 
-    /// The view's pixels; in PiP the video's own shape (no bars), capped (smaller on the CPU renderer).
+    /// The view's pixels; in PiP 16:9 at a size the CPU renderer can keep up with.
     private func renderSize() -> CGSize {
         if framesForPictureInPicture {
-            return isSoftware ? CGSize(width: 960, height: 540) : CGSize(width: 1280, height: 720)
+            // The same on both renderers: a size change while the window opens made AVKit resize it again.
+            return CGSize(width: 960, height: 540)
         }
         var size = targetSize
         // The CPU draws the view's shape only briefly (PiP just closed, the GPU on its way back): at most 1280 pixels

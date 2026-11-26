@@ -484,8 +484,11 @@ Data flow: views call `AppModel` actions and read `model.db` in `.task(id:)` blo
   (`MPVPictureInPicture`: content source, play/pause and ±skip through `PlayerSlot` via `PictureInPictureControls`,
   live streams as an endless range, starts automatically from inline). OpenGL ES renders straight into the
   buffers' IOSurfaces through `CVOpenGLESTextureCache` (the simulator can't, so it reads the pixels back). iOS allows
-  no GPU work in the background, so with PiP open mpv switches to its CPU renderer (`MPV_RENDER_API_TYPE_SW`, 960×540)
-  and back once the window has closed: video goes off (`vid=no`) before the render context is
+  no GPU work in the background, so for the whole PiP session mpv uses its CPU renderer (`MPV_RENDER_API_TYPE_SW`):
+  it switches in `willStart` (still in the foreground, asynchronously, so the opening animation doesn't wait; done
+  on entering the background it blocked the main thread mid-animation) and back once the window has closed. PiP
+  frames are 960×540 on both renderers (a size change while the window opened made AVKit resize it again). Each
+  switch: video goes off (`vid=no`) before the render context is
   freed — freeing it while mpv's video output used it deadlocked — then the track is selected again, which restarts
   video decoding (a short freeze). So the switch back never happens while the window is still open (returning to the
   app with PiP open, or its restore animation) but after `didStop`, and off the main thread (`switchQueue`, which
