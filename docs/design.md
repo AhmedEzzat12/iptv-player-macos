@@ -485,8 +485,13 @@ Data flow: views call `AppModel` actions and read `model.db` in `.task(id:)` blo
   live streams as an endless range, starts automatically from inline). OpenGL ES renders straight into the
   buffers' IOSurfaces through `CVOpenGLESTextureCache` (the simulator can't, so it reads the pixels back). iOS allows
   no GPU work in the background, so with PiP open mpv switches to its CPU renderer (`MPV_RENDER_API_TYPE_SW`, 960×540)
-  and back on return: video goes off (`vid=no`) before the render context is
-  freed — freeing it while mpv's video output used it deadlocked — then the track is selected again. In PiP the
+  and back once the window has closed: video goes off (`vid=no`) before the render context is
+  freed — freeing it while mpv's video output used it deadlocked — then the track is selected again, which restarts
+  video decoding (a short freeze). So the switch back never happens while the window is still open (returning to the
+  app with PiP open, or its restore animation) but after `didStop`, and off the main thread (`switchQueue`, which
+  serialises every switch): done on `willEnterForeground`, it froze the window and held up the restore animation.
+  The CPU draws the view's shape at most 1280 px for the moment between PiP closing and the GPU taking over. The
+  window's bar can't be dragged: sample-buffer PiP has play/pause and ±skip callbacks but no seek-to-time. In PiP the
   frames are always 16:9 (the video letterboxed inside), so the window is landscape however the app is held. They're
   drawn **before** PiP opens (`prepareForPictureInPicture`: on the PiP button, and on resign active for the automatic
   start), because the window opens in the shape of the frames already in the layer: switching in `willStart` made it

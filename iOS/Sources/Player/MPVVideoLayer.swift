@@ -3,6 +3,7 @@ import CoreMedia
 import CoreVideo
 import Libmpv
 import OpenGLES
+import os
 import QuartzCore
 import UIKit
 
@@ -43,6 +44,7 @@ final class MPVRenderer: @unchecked Sendable {
     /// take, instead of into the `CAEAGLLayer`. In the background with PiP open, iOS allows no GPU work, so mpv switches
     /// to its CPU renderer until the app comes back.
     let usesSampleBuffers: Bool
+    private static let log = Logger(subsystem: "app.tuner.macos", category: "PiP")
     /// Pixel-buffer mode: where frames go. Set on the main thread by `MPVVideoView`.
     weak var sampleLayer: AVSampleBufferDisplayLayer?
     /// Main thread: the PiP window is showing or opening.
@@ -162,23 +164,41 @@ final class MPVRenderer: @unchecked Sendable {
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
             guard let self else { return }
-            // In PiP the video keeps going, drawn on the CPU; otherwise only the audio plays on.
-            if self.usesSampleBuffers, self.isInPictureInPicture { self.useSoftware(true) } else { self.setSuspended(true) }
+            // In PiP the video keeps going, drawn on the CPU; otherwise only the audio plays on. Synchronous: no GPU
+            // work may follow the app into the background.
+            let inPictureInPicture = self.usesSampleBuffers && self.isInPictureInPicture
+            self.switchQueue.sync {
+                if inPictureInPicture { self.useSoftware(true) } else { self.setSuspended(true) }
+            }
         })
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { [weak self] _ in
             guard let self else { return }
-            if self.usesSampleBuffers { self.useSoftware(false) }
-            self.setSuspended(false)
+            // With the PiP window still open (opening the app, or its return animation) the CPU keeps drawing until
+            // the window closes: switching renderers re-starts mpv's video, which froze the window mid-animation.
+            if self.usesSampleBuffers, self.isInPictureInPicture { return }
+            self.switchQueue.async {
+                if self.usesSampleBuffers { self.useSoftware(false) }
+                self.setSuspended(false)
+            }
         })
     }
 
-    /// Switches between the GL and CPU renderers (pixel-buffer mode). Main thread. Video goes off first: freeing the
+    /// Serialises renderer switches (GL/CPU, suspend/resume), so a quick background and foreground can't overlap
+    /// them, and keeps the ones that may wait off the main thread.
+    private let switchQueue = DispatchQueue(label: "app.tuner.mpv.switch", qos: .userInitiated)
+
+    /// Switches between the GL and CPU renderers (pixel-buffer mode). On `switchQueue`. Video goes off first: freeing the
     /// render context while mpv's video output still used it deadlocked (mpv waited for a frame from the render queue,
     /// which was busy freeing). Then the renderer is swapped and the video track selected again.
     func useSoftware(_ software: Bool) {
         guard usesSampleBuffers else { return }
         let needed: Bool = queue.sync { renderContext != nil && isSoftware != software }
         guard needed else { return }
+        let started = Date()
+        defer {
+            let ms = Int(Date().timeIntervalSince(started) * 1000)
+            Self.log.info("Renderer switched to \(software ? "CPU" : "GPU", privacy: .public) in \(ms) ms")
+        }
         let saved = mpv_get_property_string(handle, "vid").map { value -> String in
             defer { mpv_free(value) }
             return String(cString: value)
@@ -201,7 +221,7 @@ final class MPVRenderer: @unchecked Sendable {
         isInPictureInPicture = active
         let background = UIApplication.shared.applicationState == .background
         // Opening while already in the background: off the GPU before drawing anything.
-        if active, background { useSoftware(true) }
+        if active, background { switchQueue.sync { useSoftware(true) } }
         // Normally `prepareForPictureInPicture()` already drew 16:9 frames; otherwise redraw now (the window then
         // resizes once more).
         if active != preparedForPictureInPicture {
@@ -211,7 +231,15 @@ final class MPVRenderer: @unchecked Sendable {
                 drawCurrentFrame()
             }
         }
-        if !active, background { setSuspended(true) }
+        if !active {
+            if background {
+                switchQueue.sync { setSuspended(true) }
+            } else if usesSampleBuffers {
+                // Closed in the app (restored, or closed while the app was open): back to the GPU now that the
+                // window's animation is over, without holding up the main thread.
+                switchQueue.async { [weak self] in self?.useSoftware(false) }
+            }
+        }
     }
 
     /// Main thread: 16:9 frames are going to the layer (prepared or in PiP).
@@ -408,8 +436,15 @@ final class MPVRenderer: @unchecked Sendable {
         if framesForPictureInPicture {
             return isSoftware ? CGSize(width: 960, height: 540) : CGSize(width: 1280, height: 720)
         }
+        var size = targetSize
+        // The CPU draws the view's shape only briefly (PiP just closed, the GPU on its way back): at most 1280 pixels
+        // wide or high, which the layer scales up.
+        if isSoftware, max(size.width, size.height) > 1280 {
+            let scale = 1280 / max(size.width, size.height)
+            size = CGSize(width: size.width * scale, height: size.height * scale)
+        }
         // Even sizes: video planes with odd sizes came out black.
-        return CGSize(width: (targetSize.width / 2).rounded(.down) * 2, height: (targetSize.height / 2).rounded(.down) * 2)
+        return CGSize(width: (size.width / 2).rounded(.down) * 2, height: (size.height / 2).rounded(.down) * 2)
     }
 
     private func pixelBuffer(width: Int, height: Int) -> CVPixelBuffer? {
