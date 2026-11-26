@@ -23,6 +23,8 @@ final class MPVPictureInPicture: NSObject {
         didSet { refreshState() }
     }
     var onChanged: ((Bool) -> Void)?
+    /// How the layer shows frames in the app (the aspect setting); the PiP window always fits them.
+    var inlineGravity: AVLayerVideoGravity = .resizeAspect
 
     // What AVKit asks for synchronously (possibly off the main thread): updated on the main thread.
     nonisolated(unsafe) private var paused = false
@@ -69,15 +71,14 @@ final class MPVPictureInPicture: NSObject {
         observers.forEach(NotificationCenter.default.removeObserver)
     }
 
-    /// 16:9 frames, shown letterboxed, before the window opens.
+    /// The window's frames (the video's shape, small enough for the CPU renderer), drawn before the window opens.
+    /// They have the video's shape like the app's, so the picture in the app doesn't change.
     private func prepare() {
-        layer.videoGravity = .resizeAspect
         renderer.prepareForPictureInPicture()
     }
 
     private func cancelPreparation() {
         guard controller?.isPictureInPictureActive != true else { return }
-        layer.videoGravity = .resize
         renderer.cancelPictureInPicturePreparation()
     }
 
@@ -123,7 +124,7 @@ final class MPVPictureInPicture: NSObject {
 extension MPVPictureInPicture: AVPictureInPictureControllerDelegate {
     nonisolated func pictureInPictureControllerWillStartPictureInPicture(_ controller: AVPictureInPictureController) {
         MainActor.assumeIsolated {
-            // 16:9 frames for the window, whatever the app's orientation.
+            // The window shows the whole frame, whatever the app's aspect setting.
             layer.videoGravity = .resizeAspect
             renderer.pictureInPictureChanged(active: true)
         }
@@ -135,7 +136,7 @@ extension MPVPictureInPicture: AVPictureInPictureControllerDelegate {
 
     nonisolated func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
         MainActor.assumeIsolated {
-            layer.videoGravity = .resize
+            layer.videoGravity = inlineGravity
             renderer.pictureInPictureChanged(active: false)
             onChanged?(false)
         }
@@ -145,7 +146,7 @@ extension MPVPictureInPicture: AVPictureInPictureControllerDelegate {
                                     failedToStartPictureInPictureWithError error: Error) {
         Self.log.error("Picture in Picture (mpv) failed to start: \(String(describing: error), privacy: .public)")
         MainActor.assumeIsolated {
-            layer.videoGravity = .resize
+            layer.videoGravity = inlineGravity
             renderer.pictureInPictureChanged(active: false)
             renderer.cancelPictureInPicturePreparation()
         }

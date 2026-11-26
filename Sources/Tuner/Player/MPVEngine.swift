@@ -238,7 +238,17 @@ final class MPVEngine: PlaybackEngine {
             command(["set", "panscan", "0"])
             command(["set", "video-aspect-override", aspect == .ratio16x9 ? "16:9" : "4:3"])
         }
+        #if os(iOS)
+        (view as? MPVVideoView)?.setAspect(aspect)
+        #endif
     }
+
+    #if os(iOS)
+    /// The video's displayed size changed (new file or track, aspect override): iPhone/iPad frames take its shape.
+    fileprivate func videoShapeChanged(_ size: CGSize) {
+        (view as? MPVVideoView)?.setVideoShape(size)
+    }
+    #endif
 
     func snapshot() -> EngineSnapshot {
         var s = EngineSnapshot()
@@ -536,6 +546,17 @@ final class MPVEventPump: @unchecked Sendable {
             default:
                 break // stop/quit/redirect: superseded by another load or teardown
             }
+
+        #if os(iOS)
+        case MPV_EVENT_VIDEO_RECONFIG:
+            var width: Int64 = 0, height: Int64 = 0
+            mpv_get_property(handle, "video-out-params/dw", MPV_FORMAT_INT64, &width)
+            mpv_get_property(handle, "video-out-params/dh", MPV_FORMAT_INT64, &height)
+            // Video off (no track, or the PiP renderer switch): keep the last shape.
+            guard width > 0, height > 0 else { return }
+            let size = CGSize(width: Double(width), height: Double(height))
+            DispatchQueue.main.async { [weak self] in self?.owner?.videoShapeChanged(size) }
+        #endif
 
         case MPV_EVENT_LOG_MESSAGE:
             guard let message = event.data?.assumingMemoryBound(to: mpv_event_log_message.self).pointee,

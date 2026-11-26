@@ -494,11 +494,16 @@ Data flow: views call `AppModel` actions and read `model.db` in `.task(id:)` blo
   app with PiP open, or its restore animation) but after `didStop`, and off the main thread (`switchQueue`, which
   serialises every switch): done on `willEnterForeground`, it froze the window and held up the restore animation.
   The CPU draws the view's shape at most 1280 px for the moment between PiP closing and the GPU taking over. The
-  window's bar can't be dragged: sample-buffer PiP has play/pause and ±skip callbacks but no seek-to-time. In PiP the
-  frames are always 16:9 (the video letterboxed inside), so the window is landscape however the app is held. They're
-  drawn **before** PiP opens (`prepareForPictureInPicture`: on the PiP button, and on resign active for the automatic
+  window's bar can't be dragged: sample-buffer PiP has play/pause and ±skip callbacks but no seek-to-time. Frames have
+  **the video's shape** (mpv's `video-out-params` dw×dh from `MPV_EVENT_VIDEO_RECONFIG`, aspect override included;
+  the view's shape until it's known), at the video's own size capped at the screen's long side, and the layer fits,
+  fills or stretches them (`MPVVideoView.setAspect`: `.resizeAspect`/`.resizeAspectFill`/`.resize`). Drawn the
+  view's shape with the bars inside, rotating stretched the last portrait frame to landscape until a frame at the new
+  size arrived (up to a second); now rotating changes nothing in the frames. (Upscaling into frames bigger than the
+  video came out black in the simulator's OpenGL ES.) In PiP the frames are the video's shape fitted in 960×540, so
+  the window takes the video's shape however the app is held. They're drawn **before** PiP opens (`prepareForPictureInPicture`: on the PiP button, and on resign active for the automatic
   start), because the window opens in the shape of the frames already in the layer: switching in `willStart` made it
-  open in the screen's shape and then resize (two steps, with a hitch). Coming back without PiP undoes it. Render updates are coalesced (one
+  open in the screen's shape and then resize (two steps, with a hitch). Preparing doesn't change the layer's gravity, so Fill and Stretch stay as they are behind Control Center. Coming back without PiP undoes it. Render updates are coalesced (one
   pending at most), so a slow frame can't pile up work in front of the switch. Off: the old `CAEAGLLayer` path,
   unchanged. The shared `PictureInPictureEngine` protocol covers AVFoundation's PiP and this one.
 - **Picture in Picture for mpv (Mac)**, same setting (`MPVPictureInPictureMac.swift`). The screen keeps the

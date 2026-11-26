@@ -68,6 +68,7 @@ final class MPVRenderer: @unchecked Sendable {
     // Pixel-buffer mode (render queue).
     private var isSoftware = false
     private var targetSize = CGSize.zero
+    private var videoShape: CGSize?
     /// While in PiP: frames are drawn 16:9 (the video letterboxed inside), so the window is always landscape, however
     /// the app is held.
     private var framesForPictureInPicture = false
@@ -284,6 +285,15 @@ final class MPVRenderer: @unchecked Sendable {
         }
     }
 
+    /// The video's displayed size (main thread; mpv's `video-out-params`, aspect override included).
+    func setVideoShape(_ size: CGSize) {
+        queue.async { [weak self] in
+            guard let self, self.videoShape != size else { return }
+            self.videoShape = size
+            self.drawCurrentFrame()
+        }
+    }
+
     private func setSuspended(_ suspended: Bool) {
         // Synchronous: the GPU must be idle before the app finishes entering the background.
         queue.sync {
@@ -438,21 +448,37 @@ final class MPVRenderer: @unchecked Sendable {
         return true
     }
 
-    /// The view's pixels; in PiP 16:9 at a size the CPU renderer can keep up with.
+    /// The frame size. Once mpv knows the video's displayed shape, frames have that shape (no bars) and the layer fits,
+    /// fills or stretches them (`MPVVideoView.setAspect`), so rotating the phone changes nothing here: frames drawn the
+    /// view's shape were stretched to the new shape until one at the new size arrived. Until then, the view's shape.
     private func renderSize() -> CGSize {
+        var size: CGSize
         if framesForPictureInPicture {
             // The same on both renderers: a size change while the window opens made AVKit resize it again.
-            return CGSize(width: 960, height: 540)
-        }
-        var size = targetSize
-        // The CPU draws the view's shape only briefly (PiP just closed, the GPU on its way back): at most 1280 pixels
-        // wide or high, which the layer scales up.
-        if isSoftware, max(size.width, size.height) > 1280 {
-            let scale = 1280 / max(size.width, size.height)
-            size = CGSize(width: size.width * scale, height: size.height * scale)
+            size = Self.fit(videoShape ?? CGSize(width: 16, height: 9), in: CGSize(width: 960, height: 540))
+        } else if let shape = videoShape {
+            // The video's own size, at most the screen's long side whichever way the phone is held; the layer scales
+            // it to the view, as AVFoundation's does. (Upscaling into a bigger frame came out black in the simulator.)
+            let longSide = max(targetSize.width, targetSize.height)
+            var side = min(longSide, max(shape.width, shape.height))
+            if isSoftware { side = min(side, 1280) }
+            size = Self.fit(shape, in: CGSize(width: side, height: side))
+        } else {
+            size = targetSize
+            // The CPU draws the view's shape only briefly (PiP just closed, the GPU on its way back): at most 1280
+            // pixels wide or high, which the layer scales up.
+            if isSoftware { size = Self.fit(size, in: CGSize(width: 1280, height: 1280), upscale: false) }
         }
         // Even sizes: video planes with odd sizes came out black.
         return CGSize(width: (size.width / 2).rounded(.down) * 2, height: (size.height / 2).rounded(.down) * 2)
+    }
+
+    /// `shape` scaled to fit inside `box`.
+    private static func fit(_ shape: CGSize, in box: CGSize, upscale: Bool = true) -> CGSize {
+        guard shape.width > 0, shape.height > 0 else { return .zero }
+        var scale = min(box.width / shape.width, box.height / shape.height)
+        if !upscale { scale = min(scale, 1) }
+        return CGSize(width: shape.width * scale, height: shape.height * scale)
     }
 
     private func pixelBuffer(width: Int, height: Int) -> CVPixelBuffer? {
@@ -665,8 +691,9 @@ final class MPVVideoView: UIView {
         isOpaque = true
         isUserInteractionEnabled = false
         if let sampleLayer {
-            // The frames are drawn at the view's size, bars included, so show them as they are.
-            sampleLayer.videoGravity = .resize
+            // Frames take the video's shape (the view's until it's known); the layer fits them (`setAspect`).
+            sampleLayer.videoGravity = .resizeAspect
+            sampleLayer.masksToBounds = true // Fill crops to the view
             sampleLayer.backgroundColor = UIColor.black.cgColor
             layer.addSublayer(sampleLayer)
             videoLayer.renderer.sampleLayer = sampleLayer
@@ -678,6 +705,27 @@ final class MPVVideoView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Pixel-buffer mode: how the layer shows the video-shaped frames (mpv's own aspect settings change nothing once
+    /// a frame has the video's shape). 16:9 and 4:3 arrive as the video's shape through `setVideoShape`.
+    func setAspect(_ aspect: VideoAspect) {
+        let gravity: AVLayerVideoGravity = switch aspect {
+        case .fill: .resizeAspectFill
+        case .stretch: .resize
+        case .fit, .ratio16x9, .ratio4x3: .resizeAspect
+        }
+        pictureInPicture?.inlineGravity = gravity
+        guard let sampleLayer, pictureInPicture?.isActive != true, sampleLayer.videoGravity != gravity else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sampleLayer.videoGravity = gravity
+        CATransaction.commit()
+    }
+
+    func setVideoShape(_ size: CGSize) {
+        guard sampleLayer != nil else { return }
+        videoLayer.renderer.setVideoShape(size)
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
