@@ -63,6 +63,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -104,6 +107,7 @@ internal fun fmtClock(instant: Instant): String = TIME_FMT.withZone(ZoneId.syste
 private fun fmtDayClock(instant: Instant): String = DAY_TIME_FMT.withZone(ZoneId.systemDefault()).format(instant)
 
 /** Live TV: categories + channel list with Now/Next, plus the multi-channel TV Guide grid and catchup playback. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) // focusProperties.enter
 @Composable
 fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = Library.ChannelScope.All) {
     val app = LocalContext.current.app
@@ -223,11 +227,27 @@ fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = L
                         showGrid = true
                     })
                     Spacer(Modifier.height(14.dp))
-                    LazyColumn(Modifier.fillMaxSize().bleedStart(), verticalArrangement = Arrangement.spacedBy(2.dp),
+                    // Left from the channels comes back to the selected category, not to whichever one is level with
+                    // the channel (focus then rested there and switched to it). If it's scrolled out of the list, the
+                    // usual search applies rather than focusing nothing.
+                    val categoryList = rememberLazyListState()
+                    val categoryFocus = remember { mutableMapOf<String, FocusRequester>() }
+                    fun groupKey(g: Pair<String, Library.ChannelScope>) = g.first + g.second
+                    LazyColumn(Modifier.fillMaxSize().bleedStart()
+                        .focusProperties {
+                            enter = { direction ->
+                                val key = groups.firstOrNull { it.second == selected }?.let(::groupKey)
+                                if (direction == FocusDirection.Left && key != null && categoryList.layoutInfo.visibleItemsInfo.any { it.key == key })
+                                    categoryFocus.getOrPut(key) { FocusRequester() } else FocusRequester.Default
+                            }
+                        }.focusGroup(),
+                        state = categoryList, verticalArrangement = Arrangement.spacedBy(2.dp),
                         contentPadding = PaddingValues(start = FocusBleed, top = 4.dp, bottom = 48.dp)) {
-                        items(groups, key = { it.first + it.second }) { (name, grpScope) ->
+                        items(groups, key = ::groupKey) { group ->
+                            val (name, grpScope) = group
                             SideListRow(name, grpScope == selected,
-                                Modifier.initialFocus(enabled = grpScope == initial).onFocusChanged { if (it.isFocused) focusedScope = grpScope },
+                                Modifier.focusRequester(categoryFocus.getOrPut(groupKey(group)) { FocusRequester() })
+                                    .initialFocus(enabled = grpScope == initial).onFocusChanged { if (it.isFocused) focusedScope = grpScope },
                                 onLongClick = { (grpScope as? Library.ChannelScope.InCategory)?.let { menuCategory = liveCategories[it.id] } }) { selected = grpScope; focusedScope = grpScope }
                         }
                     }
