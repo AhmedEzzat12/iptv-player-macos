@@ -99,6 +99,10 @@ fun AppShell() {
 
 
     val sectionFocus = remember { FocusRequester() }
+    // The pushed page (a movie or show): closing the player over it returns focus here, and its restorer picks the
+    // control that started playback. Asking the whole content for focus picked the hidden section first, which refuses
+    // focus under a page, so nothing had focus and only Back worked.
+    val pageFocus = remember { FocusRequester() }
     var returningFromPage by remember { mutableStateOf(false) }
     val focusMemory = remember { FocusMemory() }
     var savedKey by remember { mutableStateOf<String?>(null) }
@@ -106,6 +110,9 @@ fun AppShell() {
     fun open(page: Page) {
         // Remember the exact card that opened the page (restored when the page closes).
         if (stack.isEmpty()) savedKey = focusMemory.lastKey
+        // From here on only the page's own remembered controls (episode cards) count, so closing the player over the
+        // page never sends focus to the hidden card under it.
+        focusMemory.lastKey = null
         stack.add(page)
     }
     val play: (PlaybackItem) -> Unit = { playing = it }
@@ -208,7 +215,7 @@ fun AppShell() {
                 }
                 // No background of its own: the hidden section underneath isn't drawn (alpha 0) and the page sits on the
                 // frame's, so a full-screen fill fewer per frame.
-                if (page != null) Box(Modifier.fillMaxSize()) {
+                if (page != null) Box(Modifier.fillMaxSize().focusRequester(pageFocus).focusRestorer().focusGroup()) {
                     when (page) {
                         is Page.MovieDetail -> MovieDetailScreen(page.id, play)
                         is Page.SeriesDetail -> SeriesDetailScreen(page.id, play)
@@ -250,7 +257,8 @@ fun AppShell() {
         LaunchedEffect(playing == null) {
             if (playing == null && returningFromPlayer && stack.isNotEmpty()) {
                 returningFromPlayer = false
-                contentFocus.focusWhenReady()
+                // The episode card that started playback, else the page (its restorer, then its first control).
+                focusMemory.restore(focusMemory.lastKey, fallback = pageFocus)
             } else if (playing == null && returningFromPlayer) {
                 returningFromPlayer = false
                 // Usually the card already has focus (taken while the player was still up); this only checks.

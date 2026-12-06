@@ -453,13 +453,13 @@ fun SeriesDetailScreen(id: String, onPlay: (PlaybackItem) -> Unit) {
                         p?.completed == true -> "WATCHED"
                         else -> null
                     }
-                    WideCard("${e.number}. ${e.title}", listOfNotNull(e.durationSeconds?.takeIf { it > 0 }?.let { "${(it / 60).coerceAtLeast(1)} min" }, e.airDate?.take(10)).joinToString("  ·  ").ifEmpty { null },
+                    Box(Modifier.rememberedFocus("episode/${e.id}")) { WideCard("${e.number}. ${e.title}", listOfNotNull(e.durationSeconds?.takeIf { it > 0 }?.let { "${(it / 60).coerceAtLeast(1)} min" }, e.airDate?.take(10)).joinToString("  ·  ").ifEmpty { null },
                         still, width = 260, progress = p?.takeIf { !it.completed && it.position > 10 }?.fraction, badge = badge,
                         detail = (e.plot?.takeIf { it.isNotBlank() } ?: meta?.episode(e.season, e.number)?.overview)?.forLines(200),
                         onLongClick = { episodeMenu = e }) {
                         val start = p?.takeIf { !it.completed && it.position > 10 }?.position
                         onPlay(PlaybackItem.EpisodeItem(e, s, episodes, start))
-                    }
+                    } }
                 }
             }
         }
