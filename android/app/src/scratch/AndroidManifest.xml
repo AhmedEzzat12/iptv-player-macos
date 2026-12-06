@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scratch builds only (the owner's TV): profileable from adb, so system traces include the app's own sections
+     (Compose recomposition, measure and layout). Release builds stay unprofileable. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <profileable android:shell="true" />
+    </application>
+</manifest>

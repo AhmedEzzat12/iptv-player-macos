@@ -94,6 +94,20 @@ Live TV category's channels with their programmes in one update, made **no measu
 runs of the same build with and without that change (15 title-page opens and 36 category steps each): title pages
 43% → 39% janky (median frame 65 → 48 ms, p90 89 → 105 ms), categories 16% → 16% (median 23 → 19 ms). Run-to-run
 noise is about that size. Opening a title page still draws 15–20 frames, about half of them slow at 70–100 ms, so the
-cost is in building and drawing the page itself, not in how often it updates; a Perfetto trace is the next step. To
-compare two builds on the same library, build both with the same `versionCode` (a lower one is refused as a
-downgrade, and uninstalling loses the scratch copy's playlists).
+cost is in building and drawing the page itself, not in how often it updates. To compare two builds on the same
+library, build both with the same `versionCode` (a lower one is refused as a downgrade, and uninstalling loses the
+scratch copy's playlists).
+
+A system trace then showed where it goes. Scratch builds are `profileable` from the shell, so `atrace` records
+Compose's own sections:
+`adb shell "atrace -t 22 -b 65536 -a app.antenna.player.scratch gfx view input sched freq > /data/local/tmp/t.txt"`
+(plain systrace text; pair `B|pid|name` and `E|pid` lines per thread to get slices). Two costs:
+
+- **A title page fading its poster in re-rendered the cached artwork layer on every frame** (Coil's crossfade is on
+  app-wide): about 20 frames of 27 ms. Title pages now show their poster and logo at once. Same five-open run:
+  **39–43% → 26% janky**; pages with only a poster went from 8–10 slow frames to 3–4.
+- **The first frame of a page takes 60–120 ms**, nearly all Compose measure and layout: two composition passes
+  (the page, then the list items it measures), about ten text layouts at 1–7 ms each, and layout Compose doesn't
+  label. Cutting long plots and cast lists to what fits didn't change it; it's building the page from nothing on this
+  CPU. After that, the focus animation runs for about 300 ms at 15–17 ms a frame, at the GPU's limit for a
+  full-screen redraw.

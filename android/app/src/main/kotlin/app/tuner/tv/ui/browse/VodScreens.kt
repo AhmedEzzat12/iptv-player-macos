@@ -1,6 +1,8 @@
 package app.tuner.tv.ui.browse
 
 import app.tuner.tv.ui.PillButton
+import app.tuner.tv.ui.forLines
+import app.tuner.tv.ui.rememberNoFade
 import app.tuner.tv.ui.TitleMenu
 import app.tuner.tv.ui.TitleRef
 import androidx.compose.material.icons.filled.Favorite
@@ -259,7 +261,7 @@ private fun DetailPage(backdrop: String?, poster: String?, list: LazyListState =
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.95f to background)))
             // Only a poster (no wide artwork): shown whole on the right, over the fades; stretched across the screen it
             // was a blurry crop.
-            if (backdrop == null && poster != null) AsyncImage(poster, null,
+            if (backdrop == null && poster != null) AsyncImage(rememberNoFade(poster), null,
                 Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 64.dp).height(screen * 0.62f).aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop)
         }
@@ -292,12 +294,13 @@ private fun DetailPage(backdrop: String?, poster: String?, list: LazyListState =
 private fun HeroTitle(eyebrow: String, title: String, meta: MediaMetadata?, details: String, plot: String?) {
     Text(eyebrow.uppercase(), style = Eyebrow, color = TunerColors.secondary)
     Spacer(Modifier.height(10.dp))
-    if (meta?.logoURL != null) AsyncImage(meta.logoURL, title, Modifier.height(110.dp).widthIn(max = 420.dp), contentScale = ContentScale.Fit, alignment = Alignment.BottomStart)
+    val logo = meta?.logoURL
+    if (logo != null) AsyncImage(rememberNoFade(logo), title, Modifier.height(110.dp).widthIn(max = 420.dp), contentScale = ContentScale.Fit, alignment = Alignment.BottomStart)
     else Text(title, Modifier.widthIn(max = 680.dp), style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     if (details.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text(details, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge) }
     plot?.takeIf { it.isNotBlank() }?.let {
         Spacer(Modifier.height(10.dp))
-        Text(it, Modifier.widthIn(max = 600.dp), maxLines = 3, overflow = TextOverflow.Ellipsis, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
+        Text(it.forLines(320), Modifier.widthIn(max = 600.dp), maxLines = 3, overflow = TextOverflow.Ellipsis, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
     }
     Spacer(Modifier.height(22.dp))
 }
@@ -319,7 +322,7 @@ private fun LazyListScope.castAndCrew(cast: String?, director: String?) {
 private fun Credit(role: String, names: String) {
     Row(Modifier.padding(bottom = 6.dp)) {
         Text(role, Modifier.width(96.dp), style = MaterialTheme.typography.bodyMedium, color = TunerColors.tertiary)
-        Text(names, style = MaterialTheme.typography.bodyMedium, color = TunerColors.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(names.forLines(260), style = MaterialTheme.typography.bodyMedium, color = TunerColors.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -452,7 +455,7 @@ fun SeriesDetailScreen(id: String, onPlay: (PlaybackItem) -> Unit) {
                     }
                     WideCard("${e.number}. ${e.title}", listOfNotNull(e.durationSeconds?.takeIf { it > 0 }?.let { "${(it / 60).coerceAtLeast(1)} min" }, e.airDate?.take(10)).joinToString("  ·  ").ifEmpty { null },
                         still, width = 260, progress = p?.takeIf { !it.completed && it.position > 10 }?.fraction, badge = badge,
-                        detail = e.plot?.takeIf { it.isNotBlank() } ?: meta?.episode(e.season, e.number)?.overview,
+                        detail = (e.plot?.takeIf { it.isNotBlank() } ?: meta?.episode(e.season, e.number)?.overview)?.forLines(200),
                         onLongClick = { episodeMenu = e }) {
                         val start = p?.takeIf { !it.completed && it.position > 10 }?.position
                         onPlay(PlaybackItem.EpisodeItem(e, s, episodes, start))

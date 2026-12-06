@@ -164,10 +164,25 @@ fun Modifier.artworkLayer(alpha: Float = 1f): Modifier = fillMaxSize().graphicsL
  */
 @Composable
 fun BackdropImage(url: String, modifier: Modifier = Modifier) {
-    val context = coil3.compose.LocalPlatformContext.current
-    val request = remember(url) { coil3.request.ImageRequest.Builder(context).data(url).crossfade(false).build() }
-    AsyncImage(request, null, modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+    AsyncImage(rememberNoFade(url), null, modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
 }
+
+/**
+ * An image request that shows the picture at once instead of fading it in (the app's default). Each frame of a fade
+ * redraws the whole screen on TV GPUs, and inside a cached layer (`artworkLayer`) it re-renders the layer every frame:
+ * a poster fading in on a title page cost a run of 27 ms frames.
+ */
+@Composable
+fun rememberNoFade(url: String): coil3.request.ImageRequest {
+    val context = coil3.compose.LocalPlatformContext.current
+    return remember(url) { coil3.request.ImageRequest.Builder(context).data(url).crossfade(false).build() }
+}
+
+/**
+ * Text cut to about what `maxLines` can show, so layout shapes a few lines rather than a whole provider plot or cast
+ * list (2–3 ms per text on the TV, most of a title page's first frame). Text still ellipsizes where it overflows.
+ */
+fun String.forLines(maxChars: Int): String = if (length <= maxChars) this else take(maxChars)
 
 /** A thin rounded progress bar: a white fill on a translucent track (the Apple TV app's, over artwork). */
 @Composable
