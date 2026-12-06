@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's glyph (white TV with a play button), inside the adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.08795" android:scaleY="0.08795" android:translateX="9.059" android:translateY="7.036">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="42" android:fillColor="#00000000"
+        android:pathData="M286,297H736A61,61 0,0 1,797 358V635A61,61 0,0 1,736 696H286A61,61 0,0 1,225 635V358A61,61 0,0 1,286 297Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M409.5,751H613.5A20.5,20.5 0,0 1,613.5 792H409.5A20.5,20.5 0,0 1,409.5 751Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="18" android:strokeLineJoin="round"
+        android:pathData="M466,416L600,490L466,564Z" />
+    </group>
+</vector>

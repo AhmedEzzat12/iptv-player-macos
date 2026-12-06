@@ -1,6 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 320×180 launcher banner: dark background with the accent mark (placeholder until the store artwork, phase 7). -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape><solid android:color="@color/background" /><size android:width="320dp" android:height="180dp" /></shape></item>
-    <item android:gravity="center" android:width="96dp" android:height="96dp" android:drawable="@drawable/ic_mark" />
-</layer-list>
+<!-- 320×180 launcher banner: the icon's gradient and gloss with its TV glyph (as the Apple apps' Antenna icon). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
+    <group android:scaleX="0.3125" android:scaleY="0.3125" android:translateX="0" android:translateY="-70.0">
+    <path android:pathData="M0,0h1024v1024h-1024z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="1024" android:startY="0" android:endX="0" android:endY="1024">
+                <item android:offset="0" android:color="#FF009ED0" />
+                <item android:offset="0.5" android:color="#FF0A2654" />
+                <item android:offset="1" android:color="#FF05112C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- The gloss across the top. -->
+    <path android:fillColor="#8030A6E2" android:pathData="M-100,-1300m-1770,0a1770,1770 0,1 0,3540 0a1770,1770 0,1 0,-3540 0" />
+    </group>
+    <group android:scaleX="0.21705" android:scaleY="0.21705" android:translateX="49.085" android:translateY="-25.907">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="42" android:fillColor="#00000000"
+        android:pathData="M286,297H736A61,61 0,0 1,797 358V635A61,61 0,0 1,736 696H286A61,61 0,0 1,225 635V358A61,61 0,0 1,286 297Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M409.5,751H613.5A20.5,20.5 0,0 1,613.5 792H409.5A20.5,20.5 0,0 1,409.5 751Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="18" android:strokeLineJoin="round"
+        android:pathData="M466,416L600,490L466,564Z" />
+    </group>
+</vector>

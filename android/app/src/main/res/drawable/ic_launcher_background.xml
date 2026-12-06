@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's background: the Apple apps' Antenna icon (blue gradient with a gloss), full bleed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="1024" android:viewportHeight="1024">
+    <path android:pathData="M0,0h1024v1024h-1024z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="1024" android:startY="0" android:endX="0" android:endY="1024">
+                <item android:offset="0" android:color="#FF009ED0" />
+                <item android:offset="0.5" android:color="#FF0A2654" />
+                <item android:offset="1" android:color="#FF05112C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- The gloss across the top. -->
+    <path android:fillColor="#8030A6E2" android:pathData="M-100,-1300m-1770,0a1770,1770 0,1 0,3540 0a1770,1770 0,1 0,-3540 0" />
+</vector>

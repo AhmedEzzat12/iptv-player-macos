@@ -37,6 +37,8 @@ class Prefs(context: Context) {
 
     /** The TV home screen channel's row id (HomeChannel); empty until it's made. */
     var homeChannelId by string("homeChannelId", "")
+    /** Which version of the logo that channel carries (HomeChannel.LOGO_VERSION). */
+    var homeChannelLogo by int("homeChannelLogo", 1)
 
     private fun bool(key: String, default: Boolean) = Pref(store.getBoolean(key, default)) { store.edit().putBoolean(key, it).apply() }
     private fun int(key: String, default: Int) = Pref(store.getInt(key, default)) { store.edit().putInt(key, it).apply() }

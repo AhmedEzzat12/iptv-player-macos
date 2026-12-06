@@ -30,6 +30,8 @@ object HomeChannel {
     private const val TAG = "HomeChannel"
     private const val SHOWS = 12
     private const val MOVIES = 8
+    /** Bump when the logo changes, so rows made earlier get the new one (3: the Apple apps' blue TV icon). */
+    private const val LOGO_VERSION = 3
 
     /** The page an `antenna:open/…` link opens (null for anything else). */
     fun page(uri: Uri): Page? {
@@ -82,24 +84,35 @@ object HomeChannel {
     @SuppressLint("RestrictedApi")
     private fun channel(app: TunerApplication, helper: PreviewChannelHelper): Long? {
         val saved = (app.prefs.homeChannelId.toLongOrNull() ?: 0L)
-        if (saved > 0 && helper.getPreviewChannel(saved) != null) return saved
-        val channel = PreviewChannel.Builder()
-            .setDisplayName(app.getString(R.string.app_name))
-            .setAppLinkIntent(Intent(app, MainActivity::class.java))
-            .setInternalProviderId("home")
-            .setLogo(logo(app))
-            .build()
+        if (saved > 0 && helper.getPreviewChannel(saved) != null) {
+            // The launcher keeps the logo it was given when the row was made: hand it a newer one once.
+            if (app.prefs.homeChannelLogo < LOGO_VERSION) {
+                // Updating the channel row (not only its logo file) makes the launcher drop its cached picture.
+                val stored = runCatching { helper.updatePreviewChannel(saved, builder(app).build()) }.isSuccess
+                Log.i(TAG, "Home channel logo v$LOGO_VERSION stored: $stored")
+                if (stored) app.prefs.homeChannelLogo = LOGO_VERSION
+            }
+            return saved
+        }
+        val channel = builder(app).build()
         val id = runCatching { helper.publishDefaultChannel(channel) }
             .onFailure { Log.w(TAG, "Couldn't publish the home channel: ${it.javaClass.simpleName}") }.getOrNull() ?: return null
         app.prefs.homeChannelId = id.toString()
         // The default channel shows without a prompt on launchers that honour the request.
         runCatching { TvContractCompat.requestChannelBrowsable(app, id) }
         runCatching { ChannelLogoUtils.storeChannelLogo(app, id, logo(app)) }
+        app.prefs.homeChannelLogo = LOGO_VERSION
         return id
     }
 
+    private fun builder(app: TunerApplication): PreviewChannel.Builder = PreviewChannel.Builder()
+        .setDisplayName(app.getString(R.string.app_name))
+        .setAppLinkIntent(Intent(app, MainActivity::class.java))
+        .setInternalProviderId("home")
+        .setLogo(logo(app))
+
     private fun logo(context: Context): Bitmap {
-        val drawable = ContextCompat.getDrawable(context, R.drawable.ic_mark)!!
+        val drawable = ContextCompat.getDrawable(context, R.drawable.ic_logo)!!
         val bitmap = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         drawable.setBounds(0, 0, 160, 160)
         drawable.draw(Canvas(bitmap))
