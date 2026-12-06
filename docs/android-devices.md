@@ -88,3 +88,12 @@ Live TV afterwards: moving through categories switches only once focus settles (
 channels around the ones on screen. At a normal pace through 15 categories: median frame 18 → 10 ms, p90 48 → 19 ms;
 scrolling 40 channels stays under 1.5% janky. The TV Guide now fits 90 minutes to the screen on one shared timeline
 (rows used to scroll sideways on their own); Right/Left at its edge pages by 30 minutes.
+
+Title pages and category changes (2026-12-06, same TV): loading a title page's details and metadata together, and a
+Live TV category's channels with their programmes in one update, made **no measurable difference**. Six alternating
+runs of the same build with and without that change (15 title-page opens and 36 category steps each): title pages
+43% → 39% janky (median frame 65 → 48 ms, p90 89 → 105 ms), categories 16% → 16% (median 23 → 19 ms). Run-to-run
+noise is about that size. Opening a title page still draws 15–20 frames, about half of them slow at 70–100 ms, so the
+cost is in building and drawing the page itself, not in how often it updates; a Perfetto trace is the next step. To
+compare two builds on the same library, build both with the same `versionCode` (a lower one is refused as a
+downgrade, and uninstalling loses the scratch copy's playlists).
