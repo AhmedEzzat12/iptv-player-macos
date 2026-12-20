@@ -1,7 +1,8 @@
 package app.tuner.tv.ui
 
+import android.os.Build
 import android.view.KeyEvent
-import androidx.compose.foundation.background
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +14,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +25,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.Text
 import app.tuner.tv.designsystem.MarqueeButton
 import app.tuner.tv.designsystem.MarqueeDimens
@@ -39,6 +44,8 @@ import app.tuner.tv.designsystem.MarqueeShapes
 import app.tuner.tv.designsystem.MarqueeSizes
 import app.tuner.tv.designsystem.MarqueeTheme
 import app.tuner.tv.designsystem.fieldText
+import app.tuner.tv.designsystem.marqueeGlass
+import kotlin.math.roundToInt
 
 /**
  * A modal panel in its own window. The old overlays were drawn inside the page, so the D-pad could leave them for the
@@ -48,11 +55,22 @@ import app.tuner.tv.designsystem.fieldText
 @Composable
 fun TvDialog(onDismiss: () -> Unit, width: Dp = MarqueeSizes.listWidth + MarqueeDimens.space6 * 2, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // On Android 12+ (API 31+), ask the window compositor to blur the app screen behind the Liquid Glass dialog.
+        val view = LocalView.current
+        val blurPx = with(LocalDensity.current) { MarqueeSizes.glassBlur.toPx().roundToInt() }
+        SideEffect {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (view.parent as? DialogWindowProvider)?.window?.let { w ->
+                    w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    w.attributes = w.attributes.apply { blurBehindRadius = blurPx }
+                }
+            }
+        }
         // OK only counts once it's pressed afresh inside the dialog. A long-press menu opens while OK is still held: the
         // remote keeps repeating the press and then releases it, and that tail of the same press reached the first row
         // (Resume, Play) and chose it, so letting go of OK closed the menu before anything could be picked.
         var armed by remember { mutableStateOf(false) }
-        Column(Modifier.width(width).background(MarqueeTheme.colors.surface100, MarqueeShapes.xl).padding(MarqueeDimens.space6)
+        Column(Modifier.width(width).marqueeGlass(MarqueeShapes.xl, tint = MarqueeTheme.colors.surface100.copy(alpha = 0.84f)).padding(MarqueeDimens.space6)
             .onPreviewKeyEvent { e ->
                 val ok = e.nativeKeyEvent.keyCode.let { it == KeyEvent.KEYCODE_DPAD_CENTER || it == KeyEvent.KEYCODE_ENTER || it == KeyEvent.KEYCODE_NUMPAD_ENTER }
                 when {

@@ -39,7 +39,7 @@ fun MarqueeButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, selected: Boolean = false, enabled: Boolean = true,
 ) {
     MarqueeSurface(onClick, modifier.semantics { role = Role.Button; if (selected) this.selected = true }.height(MarqueeSizes.button),
-        MarqueeShapes.pill, colors = buttonColors(selected), enabled = enabled) {
+        MarqueeShapes.pill, colors = buttonColors(selected), enabled = enabled, glass = true) {
         Row(Modifier.fillMaxHeight().padding(horizontal = MarqueeSizes.buttonPadding), Arrangement.spacedBy(MarqueeDimens.space3), Alignment.CenterVertically) {
             if (icon != null) Icon(icon, null, Modifier.size(MarqueeSizes.icon))
             Text(text, style = MarqueeTheme.type.headline, maxLines = 1)
@@ -51,7 +51,7 @@ fun MarqueeButton(
 @Composable
 fun MarqueeIconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     MarqueeSurface(onClick, modifier.semantics { role = Role.Button; contentDescription = label }.size(MarqueeSizes.button),
-        MarqueeShapes.pill, colors = buttonColors(), enabled = enabled) {
+        MarqueeShapes.pill, colors = buttonColors(), enabled = enabled, glass = true) {
         Icon(icon, null, Modifier.size(MarqueeSizes.icon).align(Alignment.Center))
     }
 }

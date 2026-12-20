@@ -78,12 +78,13 @@ import app.tuner.core.net.HttpClient
 import app.tuner.core.providers.XtreamURLs
 import app.tuner.data.PlayableStream
 import app.tuner.tv.app
+import app.tuner.tv.designsystem.MarqueeDarkColors
 import app.tuner.tv.designsystem.MarqueeDimens
 import app.tuner.tv.designsystem.MarqueeNotice
-import app.tuner.tv.designsystem.MarqueePanel
 import app.tuner.tv.designsystem.MarqueeShapes
 import app.tuner.tv.designsystem.MarqueeSizes
 import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.marqueeGlass
 import app.tuner.tv.ui.PlaybackItem
 import app.tuner.tv.ui.browse.fmtClock
 import coil3.compose.AsyncImage
@@ -622,7 +623,8 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit, onGoToShow: (String
 
         val c = MarqueeTheme.colors
         message?.let {
-            MarqueePanel(Modifier.align(Alignment.Center)) {
+            Column(Modifier.align(Alignment.Center).marqueeGlass(MarqueeShapes.lg, tint = c.surface100.copy(alpha = 0.84f), darkGlass = true).padding(MarqueeDimens.space6),
+                verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space2)) {
                 MarqueeNotice(it)
                 Text("Press Back to close" + if (item is PlaybackItem.Live) ", or change channel" else "",
                     style = MarqueeTheme.type.body, color = c.inkMuted)
@@ -634,7 +636,7 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit, onGoToShow: (String
             val ep = item as? PlaybackItem.EpisodeItem
             val nextEp = ep?.let { EpisodeNavigation.neighbor(it.episode.id, it.episodes, 1) }
             Row(Modifier.align(Alignment.BottomEnd).padding(end = MarqueeDimens.safeX, bottom = if (chromeVisible) MarqueeSizes.abovePlayerControls else MarqueeDimens.safeY)
-                .background(c.surface100, MarqueeShapes.lg).padding(MarqueeDimens.space4),
+                .marqueeGlass(MarqueeShapes.lg, tint = c.surface100.copy(alpha = 0.84f), darkGlass = true).padding(MarqueeDimens.space4),
                 horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4),
                 verticalAlignment = Alignment.CenterVertically) {
                 val still = nextEp?.imageURL ?: ep?.series?.backdropURL
@@ -653,7 +655,7 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit, onGoToShow: (String
 
         status?.let {
             Box(Modifier.align(Alignment.TopCenter).padding(top = MarqueeDimens.safeY)
-                .background(c.surface100, MarqueeShapes.pill).padding(horizontal = MarqueeDimens.space6, vertical = MarqueeDimens.space3)) {
+                .marqueeGlass(MarqueeShapes.pill, tint = MarqueeDarkColors.material, darkGlass = true).padding(horizontal = MarqueeDimens.space6, vertical = MarqueeDimens.space3)) {
                 Text(it, style = MarqueeTheme.type.callout)
             }
         }

@@ -31,6 +31,7 @@ import app.tuner.tv.designsystem.MarqueeListRow
 import app.tuner.tv.designsystem.MarqueeShapes
 import app.tuner.tv.designsystem.MarqueeSizes
 import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.marqueeGlass
 import app.tuner.tv.ui.initialFocus
 import java.util.Locale
 
@@ -145,12 +146,12 @@ fun PlayerOptionsPanel(
         else sections.firstOrNull()?.second?.firstOrNull { it.selected }?.key
     val c = MarqueeTheme.colors
 
-    // A panel on the right on `surface-100` with `radius-xl`, overline headings and MarqueeListRow choices.
+    // A Liquid Glass panel on the right with `radius-xl`, overline headings and MarqueeListRow choices.
     // The ticked choice keeps a check, not a fill, so the focused row is the only bright one.
     Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.4f to Color.Transparent, 1f to c.scrim.copy(alpha = 0.6f)))) {
         LazyColumn(
             Modifier.align(Alignment.CenterEnd).padding(vertical = MarqueeDimens.safeY, horizontal = MarqueeDimens.safeX).width(MarqueeSizes.playerPanel).fillMaxHeight()
-                .background(c.surface100, MarqueeShapes.xl).padding(horizontal = MarqueeDimens.space3),
+                .marqueeGlass(MarqueeShapes.xl, tint = c.surface100.copy(alpha = 0.84f), darkGlass = true).padding(horizontal = MarqueeDimens.space3),
             verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1),
             contentPadding = PaddingValues(vertical = MarqueeDimens.space4),
         ) {

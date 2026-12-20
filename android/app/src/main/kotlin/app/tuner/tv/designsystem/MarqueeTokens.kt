@@ -120,6 +120,8 @@ object MarqueeSizes {
     val badge = 22.dp
     val badgeDot = 6.dp
     val hairline = 1.dp
+    /** Backdrop blur radius for Liquid Glass floating chrome (tokens.json `material` blur). */
+    val glassBlur = 24.dp
     val progress = 4.dp
     val hero = 432.dp
     val heroTextWidth = 440.dp

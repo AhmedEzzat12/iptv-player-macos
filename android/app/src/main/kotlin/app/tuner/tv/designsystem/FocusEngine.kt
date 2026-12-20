@@ -1,5 +1,6 @@
 package app.tuner.tv.designsystem
 
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -11,17 +12,25 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalGraphicsContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
@@ -94,23 +103,50 @@ fun marqueeControlColors(rest: Color = Color.Transparent, content: Color = Marqu
  * Anything focusable that isn't a card: buttons, tabs, rows, guide cells. `content` is told whether it's on the focus
  * fill; LocalContentColor follows. The content colour flips once, when the fill is half-way, rather than recomposing
  * through the fade. Disabled controls do nothing but stay focusable, so the D-pad's path never jumps.
+ * When `glass` is true (floating chrome: buttons, selected tabs), the resting state renders Liquid Glass (live blurred
+ * backdrop on API 31+ when inside a `LocalMarqueeBackdrop`, convex sheen, and curved specular rim) and morphs smoothly
+ * into solid `focus-surface` on focus.
  */
 @Composable
 fun MarqueeSurface(
     onClick: () -> Unit, modifier: Modifier = Modifier, shape: Shape = MarqueeShapes.md, focusedScale: Float = MarqueeScale.CONTROL,
-    colors: ControlColors = marqueeControlColors(), onLongClick: (() -> Unit)? = null, enabled: Boolean = true,
+    colors: ControlColors = marqueeControlColors(), onLongClick: (() -> Unit)? = null, enabled: Boolean = true, glass: Boolean = false,
     content: @Composable BoxScope.(onFocusFill: Boolean) -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val lift = rememberFocusLift(interaction, focusedScale)
     val onFocusFill by remember(lift) { derivedStateOf { lift.focused > 0.5f } }
+    val isDarkGlass = MarqueeTheme.colors.isDark || LocalOnArt.current
+    val source = if (glass) LocalMarqueeBackdrop.current else null
+    val inPreview = LocalInspectionMode.current
+    val supportsBlur = glass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !inPreview
+    val blurLayer = if (supportsBlur) rememberGraphicsLayer() else null
+    val density = LocalDensity.current
+    val blurPx = with(density) { MarqueeSizes.glassBlur.toPx() }
+    val rimPx = with(density) { MarqueeSizes.hairline.toPx() }
+    val blurEffect = remember(blurPx, supportsBlur) { if (supportsBlur && blurPx > 0f) createLiquidBlurEffect(blurPx) else null }
+    if (blurLayer != null && blurLayer.renderEffect != blurEffect) blurLayer.renderEffect = blurEffect
+    var myPosition by remember { mutableStateOf(Offset.Unspecified) }
+
     Surface(
         onClick = { if (enabled) onClick() }, onLongClick = onLongClick?.takeIf { enabled }, interactionSource = interaction,
-        modifier = modifier.semantics { if (!enabled) disabled() }
+        modifier = modifier
+            .then(if (glass) Modifier.onGloballyPositioned { if (it.isAttached) myPosition = it.positionInRoot() } else Modifier)
+            .semantics { if (!enabled) disabled() }
             .focusLift(lift, shape, alpha = if (enabled) 1f else MarqueeOpacity.DISABLED)
             .drawBehind {
-                val fill = lerp(colors.rest, colors.focused, lift.focused)
-                if (fill.alpha > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), fill)
+                if (glass) {
+                    val f = lift.focused
+                    if (f < 1f) {
+                        drawLiquidGlass(shape, colors.rest, isDarkGlass, rimPx, blurPx, 1f - f, source, blurLayer, myPosition)
+                    }
+                    if (f > 0f) {
+                        drawOutline(shape.createOutline(size, layoutDirection, this), colors.focused.copy(alpha = f))
+                    }
+                } else {
+                    val fill = lerp(colors.rest, colors.focused, lift.focused)
+                    if (fill.alpha > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), fill)
+                }
             },
         shape = ClickableSurfaceDefaults.shape(shape), scale = ClickableSurfaceScale.None, colors = transparentSurface(),
     ) {
