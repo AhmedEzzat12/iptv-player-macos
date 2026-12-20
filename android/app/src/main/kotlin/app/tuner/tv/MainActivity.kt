@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.tuner.tv.designsystem.MarqueeTheme
 import app.tuner.tv.ui.AppShell
-import app.tuner.tv.ui.TunerTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -21,9 +20,7 @@ class MainActivity : ComponentActivity() {
         }
         handle(intent)
         setContent {
-            TunerTheme {
-                MarqueeTheme { AppShell() }
-            }
+            MarqueeTheme { AppShell() }
         }
         // The app draws its own background; the window's (shown while launching) would be one more full-screen fill
         // under it on every frame.

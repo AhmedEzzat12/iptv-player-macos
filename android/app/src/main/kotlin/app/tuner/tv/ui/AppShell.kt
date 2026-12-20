@@ -229,5 +229,3 @@ fun AppShell() {
 val PageInsets = PaddingValues(start = MarqueeDimens.safeX, end = MarqueeDimens.safeX, top = MarqueeDimens.safeY)
 /** A section's content: the same, and below the tab bar. */
 val SectionInsets = PaddingValues(start = MarqueeDimens.safeX, end = MarqueeDimens.safeX, top = BelowTabBar)
-/** Screens not yet on Marquee start here. */
-val PageStart = MarqueeDimens.safeX

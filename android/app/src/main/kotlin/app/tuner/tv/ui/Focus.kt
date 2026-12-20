@@ -10,8 +10,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusDirection
+import app.tuner.tv.designsystem.MarqueeDimens
 
 /**
  * Focuses this control when it first appears (and again when `key` changes): every page puts focus on its primary
@@ -40,8 +40,8 @@ suspend fun FocusRequester.focusWhenReady(frames: Int = 10): Boolean {
     return false
 }
 
-/** Room a focused card needs to grow at the start of a row (cards grow 5%; the widest are about 260 dp). */
-val FocusBleed: Dp = 12.dp
+/** Room a focused card or row needs to grow at the start of a list. */
+val FocusBleed: Dp = MarqueeDimens.space3
 
 /**
  * Widens a lazy row or grid by `amount` to the left, into the page's margin. Lazy layouts clip their content, so
@@ -53,23 +53,6 @@ fun Modifier.bleedStart(amount: Dp = FocusBleed): Modifier = layout { measurable
     val wide = if (constraints.hasBoundedWidth) constraints.copy(maxWidth = constraints.maxWidth + px, minWidth = constraints.minWidth + px) else constraints
     val placeable = measurable.measure(wide)
     layout((placeable.width - px).coerceAtLeast(0), placeable.height) { placeable.place(-px, 0) }
-}
-
-/**
- * Scrolls a list only as far as needed to show the focused control. Android TV's default pulls the focused item
- * toward the upper third, which on the movie and show pages scrolled the backdrop and title off the top as soon as
- * the page opened, although Play was already on screen.
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-val KeepInView: androidx.compose.foundation.gestures.BringIntoViewSpec = object : androidx.compose.foundation.gestures.BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val end = offset + size
-        return when {
-            offset >= 0f && end <= containerSize -> 0f
-            offset < 0f || size > containerSize -> offset
-            else -> end - containerSize
-        }
-    }
 }
 
 /**
