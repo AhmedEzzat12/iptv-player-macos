@@ -10,7 +10,7 @@ Running checklist for the plan in `AUDIT.md` (approved 2026-12-20 with D1–D6 a
   - [x] 1 Dialogs and menus
   - [x] 2 Favorites
   - [x] 3 Navigation (top tabs)
-  - [ ] 4 Search
+  - [x] 4 Search
   - [ ] 5 Home
   - [ ] 6 Movie page
   - [ ] 7 TV show page
