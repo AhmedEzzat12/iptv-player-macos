@@ -8,12 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -38,8 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,26 +57,26 @@ import app.tuner.tv.app
 import app.tuner.tv.designsystem.HeroText
 import app.tuner.tv.designsystem.MarqueeButton
 import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeEmpty
 import app.tuner.tv.designsystem.MarqueeHeading
 import app.tuner.tv.designsystem.MarqueeHero
 import app.tuner.tv.designsystem.MarqueeIconButton
 import app.tuner.tv.designsystem.MarqueeLandscapeCard
+import app.tuner.tv.designsystem.MarqueeListRow
+import app.tuner.tv.designsystem.MarqueePosterCard
 import app.tuner.tv.designsystem.MarqueeProgress
 import app.tuner.tv.designsystem.MarqueeShelf
 import app.tuner.tv.designsystem.MarqueeShelves
 import app.tuner.tv.designsystem.MarqueeSizes
 import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.PosterGutter
 import app.tuner.tv.designsystem.pinnedToTop
 import app.tuner.tv.designsystem.timeLeft
 import app.tuner.tv.ui.FocusBleed
 import app.tuner.tv.ui.ItemMenu
 import app.tuner.tv.ui.MenuAction
-import app.tuner.tv.ui.PageTitle
-import app.tuner.tv.ui.Placeholder
 import app.tuner.tv.ui.PlaybackItem
-import app.tuner.tv.ui.PosterCard
 import app.tuner.tv.ui.RenameDialog
-import app.tuner.tv.ui.SideListRow
 import app.tuner.tv.ui.TitleMenu
 import app.tuner.tv.ui.TitleRef
 import app.tuner.tv.ui.bleedStart
@@ -90,7 +87,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Movies or TV Shows: category chips and a poster grid, paged 120 at a time. */
+private data class GridItem(val id: String, val name: String, val image: String?, val year: String?)
+
+/** Movies or TV shows: a dense category list on the left and a poster grid on the right, paged 120 at a time. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun VodGridScreen(kind: CategoryKind, onOpen: (String) -> Unit) {
@@ -99,11 +98,11 @@ fun VodGridScreen(kind: CategoryKind, onOpen: (String) -> Unit) {
     // The category list and the first page of All start from what this page last showed (ScreenMemory).
     var categories by rememberScreenState("vod.${kind.raw}.categories") { emptyList<Category>() }
     var selected by remember { mutableStateOf<String?>(null) }
-    var items by remember { mutableStateOf(app.screens["vod.${kind.raw}.all"] ?: emptyList<Triple<String, String, String?>>()) }
+    var items by remember { mutableStateOf(app.screens["vod.${kind.raw}.all"] ?: emptyList<GridItem>()) }
     var revision by remember { mutableStateOf(0) }
     var exhausted by remember { mutableStateOf(false) }
-    var menuCategory by remember { mutableStateOf<app.tuner.core.models.Category?>(null) }
-    var renamingCategory by remember { mutableStateOf<app.tuner.core.models.Category?>(null) }
+    var menuCategory by remember { mutableStateOf<Category?>(null) }
+    var renamingCategory by remember { mutableStateOf<Category?>(null) }
     var posterMenu by remember { mutableStateOf<TitleRef?>(null) }
     // Favourites (a user change) show as their own category, first after All, while there are any of this kind.
     var favoritesRevision by remember { mutableStateOf(0) }
@@ -111,18 +110,18 @@ fun VodGridScreen(kind: CategoryKind, onOpen: (String) -> Unit) {
     LaunchedEffect(Unit) { app.database.changes.collect { if (it == Change.LIBRARY) revision++ else if (it == Change.USER) favoritesRevision++ } }
     LaunchedEffect(revision) { categories = app.library.categories(kind) }
 
-    suspend fun favorites(): List<Triple<String, String, String?>> =
-        if (kind == CategoryKind.MOVIE) app.library.favoriteMovies().map { Triple(it.id, it.name, it.posterURL) }
-        else app.library.favoriteSeries().map { Triple(it.id, it.name, it.coverURL) }
+    suspend fun favorites(): List<GridItem> =
+        if (kind == CategoryKind.MOVIE) app.library.favoriteMovies().map { GridItem(it.id, it.name, it.posterURL, it.year) }
+        else app.library.favoriteSeries().map { GridItem(it.id, it.name, it.coverURL, it.year) }
     LaunchedEffect(revision, favoritesRevision) {
         hasFavorites = favorites().isNotEmpty()
         if (selected == FAVORITES) items = favorites()
     }
 
-    suspend fun page(offset: Int): List<Triple<String, String, String?>> = when {
+    suspend fun page(offset: Int): List<GridItem> = when {
         selected == FAVORITES -> if (offset == 0) favorites() else emptyList()
-        kind == CategoryKind.MOVIE -> app.library.movies(selected, limit = 120, offset = offset).map { Triple(it.id, it.name, it.posterURL) }
-        else -> app.library.series(selected, limit = 120, offset = offset).map { Triple(it.id, it.name, it.coverURL) }
+        kind == CategoryKind.MOVIE -> app.library.movies(selected, limit = 120, offset = offset).map { GridItem(it.id, it.name, it.posterURL, it.year) }
+        else -> app.library.series(selected, limit = 120, offset = offset).map { GridItem(it.id, it.name, it.coverURL, it.year) }
     }
 
     LaunchedEffect(selected, revision) {
@@ -152,43 +151,54 @@ fun VodGridScreen(kind: CategoryKind, onOpen: (String) -> Unit) {
     }
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     LaunchedEffect(selected) { grid.scrollToItem(0) }
+    val itemKind = if (kind == CategoryKind.MOVIE) "Movie" else "TV show"
 
     Box(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxSize()) {
-            Column(Modifier.width(230.dp).fillMaxHeight()) {
-                PageTitle(if (kind == CategoryKind.MOVIE) "Movies" else "TV Shows")
-                // Entering the list (Left from the posters) lands on the selected category, not on whichever one is
-                // level with the poster, which would then switch the category.
-                LazyColumn(Modifier.fillMaxSize().bleedStart()
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space6)) {
+            // Entering the list (Left from the posters) lands on the selected category, not on whichever one is
+            // level with the poster, which would then switch the category.
+            LazyColumn(
+                Modifier.width(MarqueeSizes.sideList).fillMaxHeight().bleedStart()
                     .focusProperties { enter = { runCatching { requester(selected ?: "") }.getOrDefault(FocusRequester.Default) } }.focusGroup(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    contentPadding = PaddingValues(start = FocusBleed, top = 4.dp, bottom = 48.dp)) {
-                    item(key = "") {
-                        SideListRow("All", selected == null, Modifier.focusRequester(requester("")).initialFocus()
-                            .onFocusChanged { if (it.isFocused) { focusedCategory = null; focusedAny = true } }) { selected = null; focusedAny = false }
-                    }
-                    if (hasFavorites || selected == FAVORITES) item(key = FAVORITES) {
-                        SideListRow("Favorites", selected == FAVORITES, Modifier.focusRequester(requester(FAVORITES))
-                            .onFocusChanged { if (it.isFocused) { focusedCategory = FAVORITES; focusedAny = true } }) { selected = FAVORITES; focusedAny = false }
-                    }
-                    items(categories, key = { it.id }) { c ->
-                        SideListRow(c.displayName, selected == c.id, Modifier.focusRequester(requester(c.id))
+                verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1),
+                contentPadding = PaddingValues(start = FocusBleed, top = MarqueeDimens.space1, bottom = MarqueeDimens.space12),
+            ) {
+                item(key = "") {
+                    MarqueeListRow("All", onClick = { selected = null; focusedAny = false },
+                        modifier = Modifier.focusRequester(requester("")).initialFocus()
+                            .onFocusChanged { if (it.isFocused) { focusedCategory = null; focusedAny = true } },
+                        selected = selected == null, dense = true)
+                }
+                if (hasFavorites || selected == FAVORITES) item(key = FAVORITES) {
+                    MarqueeListRow("Favorites", onClick = { selected = FAVORITES; focusedAny = false },
+                        modifier = Modifier.focusRequester(requester(FAVORITES))
+                            .onFocusChanged { if (it.isFocused) { focusedCategory = FAVORITES; focusedAny = true } },
+                        selected = selected == FAVORITES, dense = true)
+                }
+                items(categories, key = { it.id }) { c ->
+                    MarqueeListRow(c.displayName, onClick = { selected = c.id; focusedAny = false },
+                        modifier = Modifier.focusRequester(requester(c.id))
                             .onFocusChanged { if (it.isFocused) { focusedCategory = c.id; focusedAny = true } },
-                            onLongClick = { menuCategory = c }) { selected = c.id; focusedAny = false }
-                    }
+                        selected = selected == c.id, dense = true, onLongClick = { menuCategory = c })
                 }
             }
-            Spacer(Modifier.width(20.dp))
-            Box(Modifier.weight(1f).fillMaxHeight().padding(top = 44.dp).onFocusChanged { postersHaveFocus = it.hasFocus; if (it.hasFocus) focusedAny = false }) {
+            Box(Modifier.weight(1f).fillMaxHeight().onFocusChanged { postersHaveFocus = it.hasFocus; if (it.hasFocus) focusedAny = false }) {
                 if (items.isEmpty()) {
-                    Placeholder(if (categories.isEmpty()) "Add a playlist with movies and shows in Settings." else "Nothing in this category.")
+                    MarqueeEmpty(if (categories.isEmpty()) "Add a playlist with movies and shows in Settings." else "Nothing in this category.")
                 } else {
                     // Fixed cells: posters keep one size in every category (Adaptive stretched them); four to a row beside
                     // the list.
-                    LazyVerticalGrid(GridCells.FixedSize(132.dp), Modifier.bleedStart(), state = grid, horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(22.dp), contentPadding = PaddingValues(top = 12.dp, start = FocusBleed, bottom = 48.dp, end = 4.dp)) {
-                        itemsIndexed(items, key = { _, it -> it.first }) { index, (id, name, image) ->
-                            Box(Modifier.rememberedFocus(id)) { PosterCard(name, image, width = 132, onLongClick = { posterMenu = TitleRef(id, name, kind == CategoryKind.SERIES) }, onClick = { onOpen(id) }) }
+                    LazyVerticalGrid(
+                        GridCells.FixedSize(MarqueeSizes.posterWidth), Modifier.bleedStart().focusRestorer(), state = grid,
+                        horizontalArrangement = Arrangement.spacedBy(PosterGutter),
+                        verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space4),
+                        contentPadding = PaddingValues(top = MarqueeDimens.space3, start = FocusBleed, bottom = MarqueeDimens.space12, end = MarqueeDimens.space1),
+                    ) {
+                        itemsIndexed(items, key = { _, it -> it.id }) { index, item ->
+                            Box(Modifier.rememberedFocus(item.id)) {
+                                MarqueePosterCard(item.name, item.image, item.year, itemKind,
+                                    onLongClick = { posterMenu = TitleRef(item.id, item.name, kind == CategoryKind.SERIES) }) { onOpen(item.id) }
+                            }
                             if (index == items.size - 1 && !exhausted) LaunchedEffect(items.size) {
                                 val more = page(items.size)
                                 exhausted = more.size < 120
@@ -204,11 +214,11 @@ fun VodGridScreen(kind: CategoryKind, onOpen: (String) -> Unit) {
         menuCategory?.let { cat ->
             ItemMenu(cat.displayName, listOf(
                 MenuAction("Rename…") { renamingCategory = cat },
-                MenuAction("Hide Category") { scope.launch { app.library.setCategoryHidden(cat.id, true); if (selected == cat.id) selected = null } },
+                MenuAction("Hide category") { scope.launch { app.library.setCategoryHidden(cat.id, true); if (selected == cat.id) selected = null } },
             )) { menuCategory = null }
         }
         renamingCategory?.let { cat ->
-            RenameDialog("Rename Category", cat.alias ?: "", cat.name, onSave = { scope.launch { app.library.renameCategory(cat.id, it) } }) { renamingCategory = null }
+            RenameDialog("Rename category", cat.alias ?: "", cat.name, onSave = { scope.launch { app.library.renameCategory(cat.id, it) } }) { renamingCategory = null }
         }
     }
 }
