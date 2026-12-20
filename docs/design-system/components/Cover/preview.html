@@ -1,0 +1,58 @@
+<!-- @dsCard height=320 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marquee TV</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; height:320px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:320px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:320px; overflow:visible; }
+  .sky { fill:var(--accent); }
+  .ochre { fill:var(--art-ochre); }
+  .umber { fill:var(--art-umber); }
+  .teal { fill:var(--art-teal); }
+  .slate { fill:var(--art-slate); }
+  .focus { fill:var(--focus-surface); }
+  .plate { fill:var(--surface-300); }
+  .live { fill:var(--live); }
+  .bar { fill:var(--accent); }
+  .blk { rx:var(--radius-lg); }
+  .tile { rx:var(--radius-md); }
+  .lift { filter:drop-shadow(0 24px 24px rgba(0,0,0,0.45)); }
+  .words { position:absolute; left:var(--space-8); bottom:var(--space-8); max-width:440px; }
+  .name { margin:0; font-size:96px; line-height:.92; font-weight:700; letter-spacing:-.03em; color:var(--ink); }
+  .tag { margin:var(--space-3) 0 0 4px; font-size:14px; line-height:20px; color:var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 320" width="480" height="320">
+<!--
+  blocks      accent 200x104 bled off the top (identity hue) · art-ochre 240x72 bled off top-right · surface-300 plate 480x? under the shelf · focus-surface as the one lifted tile (the system's signature) — ≈40% of 480x320
+  arrangement a shelf: blocks above, a row of 2:3 poster tiles across the bottom, the last one peeking off the right edge
+  pattern     tiles, from "Shelves… the last visible card is cut off… the peek": five 2:3 poster tiles at a space-5 gutter, one scaled by scale-focus with shadow-focus; a 4px accent progress pill and one live dot
+  scales      tiles 96x144 (poster ratio), gutter space-5 (20), insets space-6 (24); corners radius-md tiles, radius-lg blocks; focused tile x1.08
+-->
+<rect class="sky blk" x="24" y="-16" width="200" height="104" rx="16"/>
+<rect class="ochre blk" x="244" y="-16" width="260" height="72" rx="16"/>
+<rect class="plate blk" x="244" y="72" width="260" height="16" rx="8"/>
+<rect class="umber tile" x="24" y="152" width="96" height="144" rx="12"/>
+<circle class="live" cx="40" cy="168" r="6"/>
+<rect class="teal tile" x="140" y="152" width="96" height="144" rx="12"/>
+<g class="lift"><rect class="focus tile" x="252" y="140" width="104" height="156" rx="12"/></g>
+<rect class="bar" x="264" y="280" width="52" height="4" rx="2"/>
+<rect class="slate tile" x="376" y="152" width="96" height="144" rx="12"/>
+<rect class="ochre tile" x="492" y="152" width="96" height="144" rx="12"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Marquee<br>TV</h1>
+<p class="tag">Content first. Focus you can feel from the couch.</p>
+</div>
+</div>
+</body>
+</html>

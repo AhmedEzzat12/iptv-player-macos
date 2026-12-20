@@ -1,0 +1,110 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* Marquee TV — component styles. Values come from tokens.css; motion values live here. */
+:root {
+  --mq-dur-focus: 220ms;
+  --mq-dur-press: 90ms;
+  --mq-ease-focus: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.mq-stage { padding: var(--space-8) var(--safe-x); }
+.mq-row { display: flex; gap: var(--space-5); align-items: flex-start; }
+
+/* ---------- Focus engine ---------- */
+.mq-focusable { outline: none; cursor: pointer; transition: transform var(--mq-dur-focus) var(--mq-ease-focus), box-shadow var(--mq-dur-focus) var(--mq-ease-focus), background-color var(--mq-dur-focus) linear, color var(--mq-dur-focus) linear; }
+.mq-focusable:active { transform: scale(var(--scale-press)); transition-duration: var(--mq-dur-press); }
+
+/* ---------- Cards ---------- */
+.mq-card { position: relative; display: inline-flex; flex-direction: column; gap: var(--space-3); flex: none; }
+.mq-card__art { position: relative; overflow: hidden; border-radius: var(--radius-md); background: var(--surface-200); box-shadow: var(--shadow-rest); display: flex; align-items: flex-end; padding: var(--space-3); box-sizing: border-box; color: var(--on-art); }
+.mq-card__art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,0.22), rgba(255,255,255,0) 55%); opacity: 0; transition: opacity var(--mq-dur-focus) linear; pointer-events: none; }
+.mq-card:hover .mq-card__art, .mq-card:focus-visible .mq-card__art, .mq-card.is-focused .mq-card__art { transform: scale(var(--scale-focus)); box-shadow: var(--shadow-focus); }
+.mq-card:hover .mq-card__art::after, .mq-card:focus-visible .mq-card__art::after, .mq-card.is-focused .mq-card__art::after { opacity: 1; }
+.mq-card .mq-card__art { transition: transform var(--mq-dur-focus) var(--mq-ease-focus), box-shadow var(--mq-dur-focus) var(--mq-ease-focus); }
+.mq-card__art-title { position: relative; font-size: 15px; line-height: 18px; font-weight: 700; letter-spacing: -0.2px; }
+
+.mq-poster .mq-card__art { width: 132px; height: 198px; }
+.mq-poster .mq-card__caption { opacity: var(--opacity-caption-rest); transform: translateY(-4px); transition: opacity var(--mq-dur-focus) linear, transform var(--mq-dur-focus) var(--mq-ease-focus); }
+.mq-poster:hover .mq-card__caption, .mq-poster:focus-visible .mq-card__caption, .mq-poster.is-focused .mq-card__caption { opacity: 1; transform: translateY(8px); }
+
+.mq-landscape .mq-card__art { width: 248px; height: 140px; }
+.mq-landscape:hover .mq-card__caption, .mq-landscape:focus-visible .mq-card__caption, .mq-landscape.is-focused .mq-card__caption { transform: translateY(8px); }
+.mq-landscape .mq-card__caption { transition: transform var(--mq-dur-focus) var(--mq-ease-focus); }
+.mq-card__caption { max-width: 248px; }
+.mq-card__title { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mq-card__meta { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink-muted); }
+.mq-card__art .mq-progress { position: absolute; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); }
+
+/* placeholder artwork */
+.mq-art-umber { background: var(--art-umber); } .mq-art-teal { background: var(--art-teal); }
+.mq-art-slate { background: var(--art-slate); } .mq-art-ochre { background: var(--art-ochre); }
+
+/* ---------- Buttons ---------- */
+.mq-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); height: 48px; padding: 0 28px; border: 0; border-radius: var(--radius-pill); background: var(--material); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); color: var(--ink); font: 600 18px/24px var(--font-sans); white-space: nowrap; }
+.mq-btn--icon { width: 48px; padding: 0; }
+.mq-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.mq-btn:hover, .mq-btn:focus-visible, .mq-btn.is-focused { background: var(--focus-surface); color: var(--on-focus); transform: scale(var(--scale-control)); box-shadow: var(--shadow-focus); }
+.mq-btn[aria-disabled="true"] { opacity: var(--opacity-disabled); }
+.mq-on-art .mq-btn:not(:hover):not(:focus-visible):not(.is-focused) { background: rgba(28,28,34,0.72); color: var(--on-art); }
+
+/* ---------- Tabs (top nav) ---------- */
+.mq-tabs { display: inline-flex; gap: var(--space-1); padding: 6px; border-radius: var(--radius-pill); background: var(--material); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
+.mq-tab { height: 40px; padding: 0 20px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); font: 600 16px/24px var(--font-sans); }
+.mq-tab.is-selected { background: var(--surface-300); color: var(--ink); }
+.mq-tab:hover, .mq-tab:focus-visible, .mq-tab.is-focused { background: var(--focus-surface); color: var(--on-focus); transform: scale(var(--scale-control)); box-shadow: var(--shadow-focus); }
+
+/* ---------- Badges ---------- */
+.mq-badges { display: inline-flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.mq-badge { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-sm); border: 1px solid var(--line); color: var(--ink-muted); font: 700 12px/16px var(--font-sans); letter-spacing: 0.04em; box-sizing: border-box; }
+.mq-badge--live { background: var(--live); border-color: var(--live); color: var(--on-live); }
+.mq-badge--live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--on-live); }
+.mq-badge--new { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.mq-on-art .mq-badge:not(.mq-badge--live):not(.mq-badge--new) { color: var(--on-art); border-color: rgba(245,245,247,0.4); }
+
+/* ---------- Progress ---------- */
+.mq-progress { height: 4px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+.mq-on-art .mq-progress, .mq-card__art .mq-progress { background: rgba(245,245,247,0.3); }
+.mq-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.mq-card__art .mq-progress > span { background: var(--on-art); }
+
+/* ---------- Hero ---------- */
+.mq-hero { position: relative; width: 960px; height: 432px; overflow: hidden; color: var(--on-art); }
+.mq-hero__art { position: absolute; inset: 0; }
+.mq-hero__scrim { position: absolute; inset: 0; background: linear-gradient(90deg, var(--scrim) 0%, rgba(11,11,15,0.45) 45%, rgba(11,11,15,0) 70%), linear-gradient(0deg, var(--scrim) 0%, rgba(11,11,15,0) 50%); }
+.mq-hero__body { position: absolute; left: var(--safe-x); bottom: 40px; width: 440px; display: flex; flex-direction: column; gap: var(--space-3); }
+.mq-hero__overline { font: 700 12px/16px var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--on-art); opacity: 0.85; }
+.mq-hero__title { margin: 0; font: 700 44px/48px var(--font-sans); letter-spacing: -0.5px; }
+.mq-hero__meta { font: 500 15px/22px var(--font-sans); color: var(--on-art); opacity: 0.85; display: flex; gap: var(--space-3); align-items: center; }
+.mq-hero__synopsis { margin: 0; font: 400 16px/24px var(--font-sans); color: var(--on-art); opacity: 0.85; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mq-hero__actions { display: flex; gap: var(--space-4); margin-top: var(--space-2); }
+.mq-hero__dots { position: absolute; right: var(--safe-x); bottom: 40px; display: flex; gap: var(--space-2); }
+.mq-hero__dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(245,245,247,0.4); }
+.mq-hero__dots span.is-current { width: 20px; border-radius: var(--radius-pill); background: var(--on-art); }
+
+/* ---------- Shelf ---------- */
+.mq-shelf { width: 960px; overflow: hidden; padding: 0 0 var(--space-8); }
+.mq-shelf__heading { margin: 0 0 var(--space-6); padding: 0 var(--safe-x); font: 600 22px/28px var(--font-sans); color: var(--ink); }
+.mq-shelf__track { display: flex; gap: var(--space-5); padding: 0 var(--safe-x); }
+
+/* ---------- List rows ---------- */
+.mq-list { display: flex; flex-direction: column; gap: var(--space-1); width: 480px; }
+.mq-list-row { display: flex; align-items: center; gap: var(--space-4); min-height: 56px; padding: 0 var(--space-6); border-radius: var(--radius-md); background: transparent; color: var(--ink); font: 400 16px/24px var(--font-sans); }
+.mq-list-row__label { flex: 1; }
+.mq-list-row__value { color: var(--ink-muted); font: 500 15px/22px var(--font-sans); }
+.mq-list-row svg { width: 20px; height: 20px; fill: currentColor; opacity: 0.7; }
+.mq-list-row:hover, .mq-list-row:focus-visible, .mq-list-row.is-focused { background: var(--focus-surface); color: var(--on-focus); transform: scale(1.02); box-shadow: var(--shadow-focus); }
+.mq-list-row:hover .mq-list-row__value, .mq-list-row:focus-visible .mq-list-row__value, .mq-list-row.is-focused .mq-list-row__value { color: var(--on-focus); opacity: 0.7; }
+.mq-switch { position: relative; width: 44px; height: 26px; border-radius: var(--radius-pill); background: var(--line); flex: none; }
+.mq-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); transition: transform var(--mq-dur-focus) var(--mq-ease-focus); }
+.mq-switch.is-on { background: var(--accent); }
+.mq-switch.is-on::after { transform: translateX(18px); background: var(--on-accent); }
+.mq-list-row.is-focused .mq-switch:not(.is-on), .mq-list-row:hover .mq-switch:not(.is-on) { background: var(--surface-300); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mq-focusable, .mq-card .mq-card__art, .mq-card__art::after, .mq-card__caption, .mq-switch::after { transition: none !important; }
+  .mq-focusable:active { transform: none; }
+}
+
+/* Focus over artwork stays light in both themes */
+.mq-on-art .mq-btn:hover, .mq-on-art .mq-btn:focus-visible, .mq-on-art .mq-btn.is-focused { background: var(--focus-on-art); color: var(--on-focus-on-art); }

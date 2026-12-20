@@ -59,6 +59,8 @@ scripts/build-app.sh release    # build/Tuner.app (version from VERSION, build n
 
 ## Android follows the Apple apps (Google TV app in `android/`)
 
+All TV UI follows docs/design-system/README.md and tokens.json. Never hard-code UI values.
+
 Design: `docs/superpowers/specs/2026-11-15-google-tv-design.md` and `google-tv/` appendices (Swift is the reference;
 deliberate differences live in `docs/android-parity.md`).
 
