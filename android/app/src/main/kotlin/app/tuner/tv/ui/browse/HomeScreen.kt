@@ -1,39 +1,14 @@
 package app.tuner.tv.ui.browse
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -45,25 +20,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import app.tuner.core.metadata.MediaMetadata
 import app.tuner.core.models.Channel
 import app.tuner.core.models.ContinueWatchingItem
@@ -73,49 +39,54 @@ import app.tuner.core.models.Program
 import app.tuner.core.models.Series
 import app.tuner.core.models.SmartContinueWatching
 import app.tuner.core.models.VODFormat
-import app.tuner.core.models.WatchProgress
-import app.tuner.tv.ui.ItemMenu
-import app.tuner.tv.ui.TitleMenu
-import app.tuner.tv.ui.TitleRef
-import app.tuner.tv.ui.MenuAction
 import app.tuner.core.models.VODItem
+import app.tuner.core.models.WatchProgress
 import app.tuner.data.Change
 import app.tuner.data.Library
 import app.tuner.data.VODSort
 import app.tuner.tv.TunerApplication
 import app.tuner.tv.app
-import app.tuner.tv.ui.CardSize
-import app.tuner.tv.ui.Eyebrow
-import app.tuner.tv.ui.PageStart
-import app.tuner.tv.ui.PillButton
-import app.tuner.tv.ui.Placeholder
+import app.tuner.tv.designsystem.BadgeStyle
+import app.tuner.tv.designsystem.HeroDots
+import app.tuner.tv.designsystem.HeroText
+import app.tuner.tv.designsystem.MarqueeButton
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeEmpty
+import app.tuner.tv.designsystem.MarqueeHero
+import app.tuner.tv.designsystem.MarqueeLandscapeCard
+import app.tuner.tv.designsystem.MarqueeMotion
+import app.tuner.tv.designsystem.MarqueePosterCard
+import app.tuner.tv.designsystem.MarqueeShelf
+import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.PosterGutter
+import app.tuner.tv.designsystem.pinnedToTop
+import app.tuner.tv.designsystem.timeLeft
+import app.tuner.tv.ui.BelowTabBar
+import app.tuner.tv.ui.ChannelMenu
+import app.tuner.tv.ui.ItemMenu
+import app.tuner.tv.ui.MenuAction
 import app.tuner.tv.ui.PlaybackItem
-import app.tuner.tv.ui.PosterCard
-import app.tuner.tv.ui.Shelf
-import app.tuner.tv.ui.TunerColors
-import app.tuner.tv.ui.WideCard
-import app.tuner.tv.ui.artworkLayer
-import app.tuner.tv.ui.BackdropImage
+import app.tuner.tv.ui.ShelfPage
+import app.tuner.tv.ui.TitleMenu
+import app.tuner.tv.ui.TitleRef
 import app.tuner.tv.ui.initialFocus
 import app.tuner.tv.ui.rememberScreenState
-import coil3.compose.AsyncImage
+import app.tuner.tv.ui.rememberedFocus
+import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 /** A favourite (or recently watched) channel with what's on it now, for the On Now row. */
 internal data class OnNow(val channel: Channel, val program: Program?)
 
 /**
- * Home, like the Apple TV app's: a full-screen hero rotating through recently added movies and shows (artwork behind
- * the whole page, title, details, Play and More Info), then rows that rise over the artwork as focus moves down:
- * Continue Watching (plays directly), On Now (favourite channels with the programme on), Recently Added Movies and
- * Shows, and Top Rated. Rows follow HomeView.swift; each is hidden when empty.
+ * Home: a hero rotating through recently added movies and shows (title, details, Play and More info over its artwork),
+ * then a shelf for each of: Continue watching (plays directly), On now (favourite channels with the programme on), recently added movies and
+ * shows, top rated, and favourites. Rows follow HomeView.swift; each is hidden when empty.
  */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(onPlay: (PlaybackItem) -> Unit, onOpenMovie: (String) -> Unit, onOpenSeries: (String) -> Unit, onAddPlaylist: () -> Unit) {
     val app = LocalContext.current.app
@@ -132,6 +103,7 @@ fun HomeScreen(onPlay: (PlaybackItem) -> Unit, onOpenMovie: (String) -> Unit, on
     var hasSources by remember { mutableStateOf(true) }
     // The Continue Watching card whose long-press menu is open.
     var cwMenu by remember { mutableStateOf<ContinueWatchingItem?>(null) }
+    var channelMenu by remember { mutableStateOf<Channel?>(null) }
     var posterMenu by remember { mutableStateOf<TitleRef?>(null) }
     var favorites by rememberScreenState("home.favorites") { emptyList<VODItem>() }
     var revision by remember { mutableIntStateOf(0) }
@@ -167,203 +139,96 @@ fun HomeScreen(onPlay: (PlaybackItem) -> Unit, onOpenMovie: (String) -> Unit, on
 
     if (!hasSources) {
         LaunchedEffect(Unit) { onAddPlaylist() }
-        return Placeholder("Add a playlist to get started.")
+        return MarqueeEmpty("Add a playlist to get started.")
     }
     if (!loaded) return
 
-    val heroItems = hero.map { heroDetails[it.id] ?: it }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val screen = maxHeight
-        val list = rememberLazyListState()
-        val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 60 } }
-        var index by rememberSaveable { mutableIntStateOf(0) }
-        var tick by remember { mutableIntStateOf(0) }
-        val current = heroItems.getOrNull(index.coerceAtMost(heroItems.lastIndex.coerceAtLeast(0)))
+    val heroItems = hero.take(HERO_ITEMS).map { heroDetails[it.id] ?: it }
+    val list = rememberLazyListState()
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var heroFocused by remember { mutableStateOf(false) }
+    val current = heroItems.getOrNull(index.coerceAtMost(heroItems.lastIndex.coerceAtLeast(0)))
+    val atTop by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
 
-        // Auto-advance every 8 s while the hero is on screen; any press on the hero restarts the wait.
-        LaunchedEffect(index, tick, scrolled, heroItems.size) {
-            if (heroItems.size < 2 || scrolled) return@LaunchedEffect
-            delay(8000)
-            index = (index + 1) % heroItems.size
+    // The hero moves on by itself only while nobody is using it, and never with Reduce Motion on.
+    val rotates = heroItems.size > 1 && !heroFocused && atTop && !MarqueeTheme.motion.reduced
+    LaunchedEffect(index, rotates) {
+        if (!rotates) return@LaunchedEffect
+        delay(MarqueeMotion.HERO_ADVANCE_MS)
+        index = (index + 1) % heroItems.size
+    }
+
+    fun open(t: VODItem) = if (t.isMovie) onOpenMovie(t.mediaId) else onOpenSeries(t.mediaId)
+    val titles = @Composable { heading: String, items: List<VODItem>, focusFirst: Boolean, meta: (VODItem) -> String? ->
+        MarqueeShelf(heading, items, { it.id }, gutter = PosterGutter, focusFirst = focusFirst) { t ->
+            MarqueePosterCard(t.title, t.posterURL, meta(t), if (t.isMovie) "Movie" else "TV show",
+                onLongClick = { posterMenu = TitleRef(t.mediaId, t.title, !t.isMovie) }) { open(t) }
         }
-
-        if (current != null) HeroBackdrop(current, heroMeta[current.id], dimmed = scrolled)
-
-        // Down to a row brings it up to the top with its title showing (as in the Apple TV app). The rows' own
-        // horizontal lists keep the usual scrolling (`RowScrolling`).
-        val rowScrolling = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
-        val pivot = with(LocalDensity.current) { 46.dp.toPx() }
-        val homeScrolling = remember(pivot) { object : androidx.compose.foundation.gestures.BringIntoViewSpec {
-            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - pivot
-        } }
-        val rows = Modifier
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides homeScrolling) {
-            // Room under the last row so it can come up to the top like the others.
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 260.dp)) {
-                item(key = "hero") {
-                    // Back up to the hero: all the way to the top, after the button's own scroll (which would cancel it).
-                    Box(Modifier.fillMaxWidth().height(if (current != null) screen * 0.80f else 90.dp)
-                        .onFocusChanged { if (it.hasFocus) scope.launch { delay(150); list.animateScrollToItem(0) } }) {
-                        if (current != null) {
-                            HeroDetails(
-                                current, heroMeta[current.id], Modifier.align(Alignment.BottomStart).padding(start = PageStart, bottom = 28.dp),
-                                onPlay = { scope.launch { playTitle(app, current, onPlay) } },
-                                onMore = { if (current.isMovie) onOpenMovie(current.mediaId) else onOpenSeries(current.mediaId) },
-                                onNext = { if (heroItems.size > 1) index = (index + 1) % heroItems.size },
-                                onInput = { tick++ },
-                            )
-                            if (heroItems.size > 1) HeroDots(heroItems.size, index, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 44.dp))
-                        } else {
-                            Text("Home", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = PageStart, top = 27.dp))
-                        }
-                    }
-                }
-                item(key = "cw") {
-                    RowScrolling(rowScrolling, rows) {
-                        Shelf("Continue Watching", cw, { it.id }, startInset = PageStart, focusFirst = current == null) { item ->
-                            WideCard(item.progress.title, item.progress.subtitle, item.progress.posterURL,
-                                progress = if (item is ContinueWatchingItem.Resume) item.progress.fraction else null,
-                                badge = if (item is ContinueWatchingItem.NextEpisode) "UP NEXT" else null,
-                                onLongClick = { cwMenu = item }) { scope.launch { playContinue(app, item, onPlay) } }
-                        }
-                    }
-                }
-                item(key = "onNow") {
-                    RowScrolling(rowScrolling, rows) {
-                        Shelf("On Now", onNow, { it.channel.id }, startInset = PageStart, note = if (onNowFavorites) "Favorites" else "Recently Watched",
-                            focusFirst = current == null && cw.isEmpty()) { (ch, program) ->
-                            WideCard(program?.title ?: ch.displayName,
-                                if (program != null) "${ch.displayName} · ${fmtClock(program.start)}–${fmtClock(program.end)}" else ch.number?.let { "Channel $it" },
-                                program?.iconURL ?: ch.logoURL, progress = program?.progress(), width = CardSize.WIDE,
-                                fitImage = program?.iconURL == null, badge = "LIVE") {
-                                onPlay(PlaybackItem.Live(ch, onNow.map { it.channel }))
-                            }
-                        }
-                    }
-                }
-                item(key = "movies") {
-                    RowScrolling(rowScrolling, rows) {
-                        Shelf("Recently Added Movies", movies, { it.id }, startInset = PageStart, focusFirst = current == null && cw.isEmpty() && onNow.isEmpty()) { m ->
-                            PosterCard(m.name, m.posterURL, m.year, onLongClick = { posterMenu = TitleRef(m.id, m.name, false) }) { onOpenMovie(m.id) }
-                        }
-                    }
-                }
-                item(key = "shows") {
-                    RowScrolling(rowScrolling, rows) { Shelf("Recently Added Shows", shows, { it.id }, startInset = PageStart) { s -> PosterCard(s.name, s.coverURL, s.year, onLongClick = { posterMenu = TitleRef(s.id, s.name, true) }) { onOpenSeries(s.id) } } }
-                }
-                item(key = "top") {
-                    RowScrolling(rowScrolling, rows) {
-                        Shelf("Top Rated", topRated, { it.id }, startInset = PageStart) { t ->
-                            PosterCard(t.title, t.posterURL, t.rating?.let { "★ ${VODFormat.rating(it)}" }, onLongClick = { posterMenu = TitleRef(t.mediaId, t.title, !t.isMovie) }) {
-                                if (t.isMovie) onOpenMovie(t.mediaId) else onOpenSeries(t.mediaId)
-                            }
-                        }
-                    }
-                }
-                item(key = "favorites") {
-                    RowScrolling(rowScrolling, rows) {
-                        Shelf("Your Favorites", favorites, { it.id }, startInset = PageStart) { t ->
-                            PosterCard(t.title, t.posterURL, t.year, onLongClick = { posterMenu = TitleRef(t.mediaId, t.title, !t.isMovie) }) {
-                                if (t.isMovie) onOpenMovie(t.mediaId) else onOpenSeries(t.mediaId)
-                            }
-                        }
-                    }
+    }
+    ShelfPage(list, top = if (current != null) 0.dp else BelowTabBar) {
+        if (current != null) item(key = "hero") {
+            val meta = heroMeta[current.id]
+            MarqueeHero(current.id, meta?.backdropURL ?: current.backdropURL, current.posterURL ?: meta?.posterURL,
+                Modifier.pinnedToTop(0.dp).padding(bottom = MarqueeDimens.space6).onFocusChanged { heroFocused = it.hasFocus },
+                overlay = { if (heroItems.size > 1) HeroDots(heroItems.size, index) }) {
+                val details = current.metadataLine.ifEmpty { meta?.let { m -> listOfNotNull(m.year, m.genres.take(2).joinToString(", ").ifEmpty { null }).joinToString(" · ") }.orEmpty() }
+                HeroText(current.kindLabel, current.title, meta?.logoURL, details, current.plot ?: meta?.overview)
+                HeroActions(onPlay = { scope.launch { playTitle(app, current, onPlay) } }, onMore = { open(current) },
+                    onNext = { if (heroItems.size > 1) index = (index + 1) % heroItems.size })
+            }
+        }
+        item(key = "cw") {
+            MarqueeShelf("Continue watching", cw, { it.id }, focusFirst = current == null) { item ->
+                val p = item.progress
+                val resume = item is ContinueWatchingItem.Resume
+                MarqueeLandscapeCard(p.title, listOfNotNull(p.subtitle, if (resume && p.duration > 0) timeLeft(p.duration - p.position) else null).joinToString(" · "), p.posterURL,
+                    progress = if (resume) p.fraction.toFloat() else null, badge = if (resume) null else "Up next",
+                    onLongClick = { cwMenu = item }) { scope.launch { playContinue(app, item, onPlay) } }
+            }
+        }
+        item(key = "onNow") {
+            MarqueeShelf("On now", onNow, { it.channel.id }, note = if (onNowFavorites) "Favorites" else "Recently watched", focusFirst = current == null && cw.isEmpty()) { (ch, program) ->
+                MarqueeLandscapeCard(program?.title ?: ch.displayName,
+                    if (program != null) "${ch.displayName} · ${fmtClock(program.start)}–${fmtClock(program.end)}" else ch.number?.let { "Channel $it" },
+                    program?.iconURL ?: ch.logoURL, progress = program?.progress()?.toFloat(), watched = false, fitImage = program?.iconURL == null,
+                    badge = "Live", badgeStyle = BadgeStyle.LIVE, onLongClick = { channelMenu = ch }) {
+                    onPlay(PlaybackItem.Live(ch, onNow.map { it.channel }))
                 }
             }
         }
-        posterMenu?.let { ref -> TitleMenu(ref, onOpen = { if (it.isSeries) onOpenSeries(it.id) else onOpenMovie(it.id) }) { posterMenu = null } }
-        cwMenu?.let { item -> ContinueWatchingMenu(item, onDismiss = { cwMenu = null },
-            onPlay = { scope.launch { playContinue(app, item, onPlay) } },
-            onGoTo = { p -> if (p.kind == MediaKind.MOVIE) onOpenMovie(p.mediaId) else p.seriesId?.let(onOpenSeries) },
-            onWatched = { p -> scope.launch { app.library.markWatched(p, watched = true) } },
-            onRemove = { scope.launch {
-                when (item) {
-                    is ContinueWatchingItem.Resume -> app.library.deleteProgress(item.progress.mediaId)
-                    // A not-started record of the next episode is newer than the finished one, so the show leaves the row.
-                    is ContinueWatchingItem.NextEpisode -> app.library.markWatched(item.progress, watched = false)
-                }
-            } }) }
-        // Cards scrolled past the first fade out under the rail rather than crowding its icons.
-        Box(Modifier.width(PageStart - 4.dp).fillMaxHeight().background(Brush.horizontalGradient(0f to TunerColors.background, 0.6f to TunerColors.background.copy(alpha = 0.88f), 1f to TunerColors.background.copy(alpha = 0f))))
+        item(key = "movies") { titles("Recently added movies", movies.map { VODItem.MovieItem(it) }, current == null && cw.isEmpty() && onNow.isEmpty()) { (it as VODItem.MovieItem).movie.year } }
+        item(key = "shows") { titles("Recently added shows", shows.map { VODItem.SeriesItem(it) }, false) { (it as VODItem.SeriesItem).series.year } }
+        item(key = "top") { titles("Top rated", topRated, false) { t -> t.rating?.let { "★ ${VODFormat.rating(it)}" } } }
+        item(key = "favorites") { titles("Your favorites", favorites, false) { it.year } }
     }
-}
-
-/**
- * The hero's artwork behind the whole page (under the rail too): online fan art first, then the provider's backdrop;
- * with neither, the poster stands on the right. Fades left and bottom keep the text readable; once the rows are
- * scrolled up it dims, so cards read over it.
- *
- * Drawn once into an offscreen layer (`ArtworkLayer`): TV GPUs redraw the whole screen every frame, and the picture
- * with its three full-screen fades made every Home frame take 80–100 ms on the TCL TV, even when only a card's focus
- * moved. The dimming fades the cached layer over the page background instead of adding another full-screen fill.
- */
-@Composable
-private fun HeroBackdrop(item: VODItem, meta: MediaMetadata?, dimmed: Boolean) {
-    val bg = TunerColors.background
-    val dim by animateFloatAsState(if (dimmed) 0.78f else 0f, tween(400), label = "dim")
-    // Each title's picture and fades get their own cached layer, so the 8-second crossfade only changes the two layers'
-    // alpha; one layer around the crossfade had to be redrawn on every frame of it.
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - dim }) {
-        Crossfade(item.id to (meta?.backdropURL ?: item.backdropURL), animationSpec = tween(700), label = "backdrop") { (_, backdrop) ->
-            Box(Modifier.artworkLayer()) {
-                if (backdrop != null) {
-                    BackdropImage(backdrop)
-                } else (item.posterURL ?: meta?.posterURL)?.let { poster ->
-                    AsyncImage(poster, null, Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 72.dp).fillMaxHeight(0.62f)
-                        .aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
-                }
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to bg.copy(alpha = 0.92f), 0.45f to bg.copy(alpha = 0.55f), 0.8f to Color.Transparent)))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.35f), 0.2f to Color.Transparent, 0.55f to Color.Transparent, 0.9f to bg)))
+    posterMenu?.let { ref -> TitleMenu(ref, onOpen = { if (it.isSeries) onOpenSeries(it.id) else onOpenMovie(it.id) }) { posterMenu = null } }
+    channelMenu?.let { ch -> ChannelMenu(ch, onWatch = { onPlay(PlaybackItem.Live(ch, onNow.map { it.channel })) }) { channelMenu = null } }
+    cwMenu?.let { item -> ContinueWatchingMenu(item, onDismiss = { cwMenu = null },
+        onPlay = { scope.launch { playContinue(app, item, onPlay) } },
+        onGoTo = { p -> if (p.kind == MediaKind.MOVIE) onOpenMovie(p.mediaId) else p.seriesId?.let(onOpenSeries) },
+        onWatched = { p -> scope.launch { app.library.markWatched(p, watched = true) } },
+        onRemove = { scope.launch {
+            when (item) {
+                is ContinueWatchingItem.Resume -> app.library.deleteProgress(item.progress.mediaId)
+                // A not-started record of the next episode is newer than the finished one, so the show leaves the row.
+                is ContinueWatchingItem.NextEpisode -> app.library.markWatched(item.progress, watched = false)
             }
-        }
-    }
+        } }) }
 }
 
-/** The hero's text and buttons. Right from More Info shows the next title (the Apple TV app's swipe). */
+/** The design system's limit for the hero. */
+private const val HERO_ITEMS = 5
+
+/** Play (the page's initial focus) and More info; Right from More info shows the next title. */
 @Composable
-private fun HeroDetails(item: VODItem, meta: MediaMetadata?, modifier: Modifier, onPlay: () -> Unit, onMore: () -> Unit, onNext: () -> Unit, onInput: () -> Unit) {
+private fun HeroActions(onPlay: () -> Unit, onMore: () -> Unit, onNext: () -> Unit) {
     var tookFocus by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.widthIn(max = 560.dp)) {
-        AnimatedContent(item.id, transitionSpec = { (fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 12 }) togetherWith fadeOut(tween(250)) }, label = "hero") { _ ->
-            Column {
-                Text(item.kindLabel.uppercase(), style = Eyebrow, color = TunerColors.secondary)
-                Spacer(Modifier.height(10.dp))
-                if (meta?.logoURL != null) {
-                    AsyncImage(meta.logoURL, item.title, Modifier.height(96.dp).widthIn(max = 400.dp), contentScale = ContentScale.Fit, alignment = Alignment.BottomStart)
-                } else {
-                    Text(item.title, style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                val line = item.metadataLine.ifEmpty { meta?.let { m -> listOfNotNull(m.year, m.genres.take(2).joinToString(", ").ifEmpty { null }).joinToString(" · ") }.orEmpty() }
-                if (line.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(line, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f), maxLines = 1)
-                }
-                (item.plot ?: meta?.overview)?.takeIf { it.isNotBlank() }?.let {
-                    Spacer(Modifier.height(8.dp))
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.focusGroup().onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) onInput(); false }, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            PillButton("Play", icon = Icons.Filled.PlayArrow, onClick = onPlay,
-                modifier = if (!tookFocus) Modifier.initialFocus().onFocusChanged { if (it.hasFocus) tookFocus = true } else Modifier)
-            PillButton("More Info", icon = Icons.Outlined.Info, onClick = onMore, modifier = Modifier.onPreviewKeyEvent {
-                if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight) { onNext(); true } else false
-            })
-        }
-    }
-}
-
-/** Page dots: the current title's dot is a wider white pill. */
-@Composable
-private fun HeroDots(count: Int, index: Int, modifier: Modifier) {
-    Row(modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape).padding(horizontal = 10.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(count) { i ->
-            val width by animateDpAsState(if (i == index) 18.dp else 6.dp, tween(300), label = "dot")
-            Box(Modifier.width(width).height(6.dp).background(Color.White.copy(alpha = if (i == index) 1f else 0.45f), CircleShape))
-        }
+    Row(Modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+        MarqueeButton("Play", icon = Icons.Rounded.PlayArrow, onClick = onPlay,
+            modifier = Modifier.rememberedFocus("hero/play").then(if (!tookFocus) Modifier.initialFocus().onFocusChanged { if (it.hasFocus) tookFocus = true } else Modifier))
+        MarqueeButton("More info", icon = Icons.Rounded.Info, onClick = onMore, modifier = Modifier.rememberedFocus("hero/more").onPreviewKeyEvent {
+            if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight) { onNext(); true } else false
+        })
     }
 }
 
@@ -428,9 +293,9 @@ private fun ContinueWatchingMenu(item: ContinueWatchingItem, onDismiss: () -> Un
     }
     ItemMenu(listOfNotNull(p.title, p.subtitle).joinToString(" · "), listOf(
         MenuAction(play, onPlay),
-        MenuAction(if (p.kind == MediaKind.MOVIE) "Go to Movie" else "Go to Show") { onGoTo(p) },
-        MenuAction("Mark as Watched") { onWatched(p) },
-        MenuAction("Remove from Continue Watching", onRemove),
+        MenuAction(if (p.kind == MediaKind.MOVIE) "Go to movie" else "Go to show") { onGoTo(p) },
+        MenuAction("Mark as watched") { onWatched(p) },
+        MenuAction("Remove from row", onRemove),
     ), onDismiss)
 }
 
@@ -445,14 +310,5 @@ private suspend fun playContinue(app: TunerApplication, item: ContinueWatchingIt
         val episode = (item as? ContinueWatchingItem.NextEpisode)?.episode?.let { e -> episodes.firstOrNull { it.id == e.id } }
             ?: episodes.firstOrNull { it.id == p.mediaId } ?: return
         onPlay(PlaybackItem.EpisodeItem(episode, series, episodes, if (item is ContinueWatchingItem.Resume) p.position else null))
-    }
-}
-
-/** Restores the usual scrolling for a row's own (horizontal) list inside Home's column. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun RowScrolling(spec: androidx.compose.foundation.gestures.BringIntoViewSpec, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) {
-        Box(modifier) { content() }
     }
 }
