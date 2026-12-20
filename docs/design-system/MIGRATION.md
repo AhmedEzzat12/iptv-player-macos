@@ -16,7 +16,7 @@ Running checklist for the plan in `AUDIT.md` (approved 2026-12-20 with D1–D6 a
   - [x] 7 TV show page
   - [x] 8 Movies and TV Shows
   - [x] 9 Live TV list
-  - [ ] 10 TV Guide
+  - [x] 10 TV Guide
   - [ ] 11 Settings
   - [ ] 12 Add and edit playlist
   - [ ] 13 Player

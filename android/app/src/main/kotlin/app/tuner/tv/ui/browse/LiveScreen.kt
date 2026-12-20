@@ -1,50 +1,12 @@
 package app.tuner.tv.ui.browse
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.rounded.CalendarViewWeek
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Star
-import androidx.tv.material3.Icon
-import androidx.tv.material3.LocalContentColor
-import app.tuner.tv.designsystem.MarqueeButton
-import app.tuner.tv.designsystem.MarqueeDimens
-import app.tuner.tv.designsystem.MarqueeEmpty
-import app.tuner.tv.designsystem.MarqueeListRow
-import app.tuner.tv.designsystem.MarqueeOpacity
-import app.tuner.tv.designsystem.MarqueeProgress
-import app.tuner.tv.designsystem.MarqueeScale
-import app.tuner.tv.designsystem.MarqueeShapes
-import app.tuner.tv.designsystem.MarqueeSizes
-import app.tuner.tv.designsystem.MarqueeSurface
-import app.tuner.tv.designsystem.MarqueeTheme
-import app.tuner.tv.designsystem.marqueeControlColors
-import app.tuner.tv.ui.Eyebrow
-import app.tuner.tv.ui.FocusBleed
-import app.tuner.tv.ui.ItemMenu
-import app.tuner.tv.ui.MenuAction
-import app.tuner.tv.ui.PillButton
-import app.tuner.tv.ui.RenameDialog
-import app.tuner.tv.ui.TvDialog
-import app.tuner.tv.ui.bleedStart
-import app.tuner.tv.ui.rememberScreenState
-import app.tuner.tv.ui.rememberedFocus
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.Key
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,16 +15,25 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarViewWeek
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -71,25 +42,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.FilterChip
-import androidx.tv.material3.ListItem
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
-import androidx.tv.material3.Surface
+import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Text
 import app.tuner.core.models.CategoryKind
 import app.tuner.core.models.Channel
@@ -97,12 +66,30 @@ import app.tuner.core.models.Program
 import app.tuner.data.Change
 import app.tuner.data.Library
 import app.tuner.tv.app
-import app.tuner.tv.ui.PageTitle
+import app.tuner.tv.designsystem.MarqueeButton
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeEmpty
+import app.tuner.tv.designsystem.MarqueeListRow
+import app.tuner.tv.designsystem.MarqueeOpacity
+import app.tuner.tv.designsystem.MarqueePageTitle
+import app.tuner.tv.designsystem.MarqueeProgress
+import app.tuner.tv.designsystem.MarqueeScale
+import app.tuner.tv.designsystem.MarqueeShapes
+import app.tuner.tv.designsystem.MarqueeSizes
+import app.tuner.tv.designsystem.MarqueeSurface
+import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.marqueeControlColors
+import app.tuner.tv.ui.FocusBleed
+import app.tuner.tv.ui.ItemMenu
+import app.tuner.tv.ui.MenuAction
 import app.tuner.tv.ui.PlaybackItem
-import app.tuner.tv.ui.Placeholder
-import app.tuner.tv.ui.TunerColors
-import app.tuner.tv.ui.initialFocus
+import app.tuner.tv.ui.RenameDialog
+import app.tuner.tv.ui.TvDialog
+import app.tuner.tv.ui.bleedStart
 import app.tuner.tv.ui.focusWhenReady
+import app.tuner.tv.ui.initialFocus
+import app.tuner.tv.ui.rememberScreenState
+import app.tuner.tv.ui.rememberedFocus
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -321,19 +308,26 @@ fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = L
         inspected?.let { (ch, prog) ->
             // Same rule as the Apple guide: started, and still inside the channel's archive (so a live programme can start over).
             val canCatchup = ch.catchupAvailable(prog, now)
-            TvDialog(onDismiss = { inspected = null }, width = 640.dp) {
-                Text("${ch.displayName}  ·  ${fmtDayClock(prog.start)}–${fmtClock(prog.end)}".uppercase(), style = Eyebrow, color = TunerColors.secondary)
-                Spacer(Modifier.height(8.dp))
-                Text(prog.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                prog.subtitle?.let { Spacer(Modifier.height(4.dp)); Text(it, color = TunerColors.secondary) }
-                prog.summary?.let { Spacer(Modifier.height(12.dp)); Text(it, color = Color.White.copy(alpha = 0.8f), maxLines = 5, overflow = TextOverflow.Ellipsis) }
-                Spacer(Modifier.height(24.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            TvDialog(onDismiss = { inspected = null }, width = MarqueeSizes.detailTextWidth + MarqueeDimens.space6 * 2) {
+                Text("${ch.displayName} · ${fmtDayClock(prog.start)}–${fmtClock(prog.end)}".uppercase(),
+                    style = MarqueeTheme.type.overline, color = MarqueeTheme.colors.inkMuted)
+                Spacer(Modifier.height(MarqueeDimens.space2))
+                Text(prog.title, style = MarqueeTheme.type.title2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                prog.subtitle?.let {
+                    Spacer(Modifier.height(MarqueeDimens.space1))
+                    Text(it, style = MarqueeTheme.type.callout, color = MarqueeTheme.colors.inkMuted)
+                }
+                prog.summary?.let {
+                    Spacer(Modifier.height(MarqueeDimens.space3))
+                    Text(it, style = MarqueeTheme.type.body, color = MarqueeTheme.colors.inkMuted, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.height(MarqueeDimens.space6))
+                Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
                     if (canCatchup) {
-                        PillButton(if (prog.isLive(now)) "Start Over" else "Play Catchup", icon = Icons.Filled.Replay,
+                        MarqueeButton(if (prog.isLive(now)) "Start over" else "Play catchup", icon = Icons.Rounded.Replay,
                             onClick = { inspected = null; onPlay(PlaybackItem.Catchup(ch, prog)) }, modifier = Modifier.initialFocus(prog.stableKey))
                     }
-                    PillButton("Watch Live", icon = Icons.Filled.PlayArrow, onClick = { inspected = null; onPlay(PlaybackItem.Live(ch, channels)) },
+                    MarqueeButton("Watch live", icon = Icons.Rounded.PlayArrow, onClick = { inspected = null; onPlay(PlaybackItem.Live(ch, channels)) },
                         modifier = if (!canCatchup) Modifier.initialFocus(prog.stableKey) else Modifier)
                 }
             }
@@ -389,8 +383,6 @@ private fun ChannelRow(ch: Channel, current: Program?, next: Program?, now: Inst
 /** How much of the day the guide shows at once: 90 minutes fit the screen beside the channel column. */
 private const val GUIDE_SPAN = 5400L
 private const val GUIDE_STEP = 1800L
-private val GUIDE_ROW = 60.dp
-private val GUIDE_CHANNEL = 200.dp
 
 /** A programme to focus once the guide's window has moved: the one on `channelId` that covers `epoch`. */
 private data class GuideFocus(val channelId: String, val epoch: Long)
@@ -407,7 +399,7 @@ private fun GuideGridView(
     groups: List<Pair<String, Library.ChannelScope>>,
     selected: Library.ChannelScope,
     onSelectGroup: (Library.ChannelScope) -> Unit,
-    listState: androidx.compose.foundation.lazy.LazyListState,
+    listState: LazyListState,
     channels: List<Channel>,
     programsByKey: Map<String, List<Program>>,
     now: Instant,
@@ -417,69 +409,72 @@ private fun GuideGridView(
     onPlay: (PlaybackItem) -> Unit,
     onInspect: (Channel, Program) -> Unit,
 ) {
+    val c = MarqueeTheme.colors
     val windowEnd = windowStartEpoch + GUIDE_SPAN
     var pendingFocus by remember { mutableStateOf<GuideFocus?>(null) }
     val nowSlot = now.epochSecond / GUIDE_STEP * GUIDE_STEP
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PageTitle("TV Guide")
-                PillButton("Channels List", onClick = onCloseGrid)
+            Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4), verticalAlignment = Alignment.CenterVertically) {
+                MarqueePageTitle("TV Guide")
+                MarqueeButton("Channels list", onClick = onCloseGrid)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillButton("Earlier", onClick = { onShiftWindow(-3600) })
-                PillButton("Now", onClick = { onShiftWindow(0) })
-                PillButton("Later", onClick = { onShiftWindow(3600) })
+            Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space3), verticalAlignment = Alignment.CenterVertically) {
+                MarqueeButton("Earlier", onClick = { onShiftWindow(-3600) })
+                MarqueeButton("Now", onClick = { onShiftWindow(0) })
+                MarqueeButton("Later", onClick = { onShiftWindow(3600) })
             }
         }
-        Spacer(Modifier.height(6.dp))
-        LazyRow(Modifier.bleedStart(), horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp, horizontal = FocusBleed)) {
+        Spacer(Modifier.height(MarqueeDimens.space2))
+        LazyRow(Modifier.bleedStart(), horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space2),
+            contentPadding = PaddingValues(vertical = MarqueeDimens.space2, horizontal = FocusBleed)) {
             items(groups, key = { it.first + it.second }) { (name, grpScope) ->
-                PillButton(name, onClick = { onSelectGroup(grpScope) }, selected = grpScope == selected)
+                MarqueeButton(name, onClick = { onSelectGroup(grpScope) }, selected = grpScope == selected)
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val timeline = maxWidth - GUIDE_CHANNEL - 12.dp
+            val timeline = maxWidth - MarqueeSizes.guideChannel - MarqueeDimens.space3
             val perSecond = timeline / GUIDE_SPAN.toFloat()
             Column(Modifier.fillMaxSize()) {
                 // Time ruler: a tick every 30 minutes, and where "now" falls.
-                Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(fmtDayClock(Instant.ofEpochSecond(windowStartEpoch)), Modifier.width(GUIDE_CHANNEL + 12.dp), color = TunerColors.accent,
-                        style = MaterialTheme.typography.titleSmall)
+                Row(Modifier.fillMaxWidth().height(MarqueeSizes.guideRuler), verticalAlignment = Alignment.CenterVertically) {
+                    Text(fmtDayClock(Instant.ofEpochSecond(windowStartEpoch)), Modifier.width(MarqueeSizes.guideChannel + MarqueeDimens.space3),
+                        color = c.accent, style = MarqueeTheme.type.callout)
                     Box(Modifier.width(timeline).fillMaxHeight()) {
                         var tick = windowStartEpoch
                         while (tick < windowEnd) {
                             Text(fmtClock(Instant.ofEpochSecond(tick)), Modifier.offset(x = perSecond * (tick - windowStartEpoch).toFloat()).align(Alignment.CenterStart),
-                                color = TunerColors.secondary, style = MaterialTheme.typography.bodyMedium)
+                                color = c.inkMuted, style = MarqueeTheme.type.callout)
                             tick += GUIDE_STEP
                         }
                     }
                 }
                 if (channels.isEmpty()) {
-                    Placeholder("No channels in this category.")
+                    MarqueeEmpty("No channels in this category.")
                 } else {
-                    LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(top = 6.dp, bottom = 36.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space2),
+                        contentPadding = PaddingValues(top = MarqueeDimens.space2, bottom = MarqueeDimens.space8)) {
                         itemsIndexed(channels, key = { _, ch -> ch.id }) { index, ch ->
                             val progs = ch.epgKey?.let { programsByKey[it] }.orEmpty().filter { it.end.epochSecond > windowStartEpoch && it.start.epochSecond < windowEnd }
-                            Row(Modifier.fillMaxWidth().height(GUIDE_ROW), verticalAlignment = Alignment.CenterVertically) {
-                                GuideCell(onClick = { onPlay(PlaybackItem.Live(ch, channels)) }, modifier = Modifier.width(GUIDE_CHANNEL).fillMaxHeight(),
-                                    focusedScale = 1.03f) {
-                                    Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().height(MarqueeSizes.guideRow), verticalAlignment = Alignment.CenterVertically) {
+                                GuideCell(onClick = { onPlay(PlaybackItem.Live(ch, channels)) }, modifier = Modifier.width(MarqueeSizes.guideChannel).fillMaxHeight(),
+                                    focusedScale = MarqueeScale.ROW) { _ ->
+                                    Row(Modifier.fillMaxSize().padding(horizontal = MarqueeDimens.space3), Arrangement.spacedBy(MarqueeDimens.space2), Alignment.CenterVertically) {
                                         if (ch.logoURL != null) {
-                                            AsyncImage(ch.logoURL, null, Modifier.size(40.dp, 28.dp), contentScale = ContentScale.Fit)
-                                            Spacer(Modifier.width(8.dp))
+                                            AsyncImage(ch.logoURL, null, Modifier.size(MarqueeSizes.guideLogoWidth, MarqueeSizes.guideLogoHeight), contentScale = ContentScale.Fit)
                                         }
                                         Text((ch.number?.let { "$it " } ?: "") + ch.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.bodyMedium)
+                                            style = MarqueeTheme.type.body)
                                     }
                                 }
-                                Spacer(Modifier.width(12.dp))
+                                Spacer(Modifier.width(MarqueeDimens.space3))
                                 Box(Modifier.width(timeline).fillMaxHeight()) {
                                     if (progs.isEmpty()) {
                                         GuideCell(onClick = { onPlay(PlaybackItem.Live(ch, channels)) }, modifier = Modifier.fillMaxSize()
-                                            .initialFocus(enabled = index == 0), quiet = true) {
-                                            Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                                                Text("No programme information", style = MaterialTheme.typography.bodySmall)
+                                            .initialFocus(enabled = index == 0), quiet = true) { focused ->
+                                            Box(Modifier.fillMaxSize().padding(horizontal = MarqueeDimens.space4), contentAlignment = Alignment.CenterStart) {
+                                                Text("No programme information", style = MarqueeTheme.type.caption,
+                                                    color = if (focused) LocalContentColor.current.copy(alpha = MarqueeOpacity.ON_FOCUS_MUTED) else c.inkSubtle)
                                             }
                                         }
                                     }
@@ -503,7 +498,7 @@ private fun GuideGridView(
                                             },
                                             onLongClick = { onInspect(ch, p) },
                                             modifier = Modifier.offset(x = perSecond * (from - windowStartEpoch).toFloat())
-                                                .width((perSecond * (to - from).toFloat() - 4.dp).coerceAtLeast(6.dp)).fillMaxHeight()
+                                                .width((perSecond * (to - from).toFloat() - MarqueeDimens.space1).coerceAtLeast(MarqueeDimens.space2)).fillMaxHeight()
                                                 .focusRequester(requester)
                                                 .initialFocus(enabled = index == 0 && live)
                                                 .onPreviewKeyEvent { e ->
@@ -521,21 +516,24 @@ private fun GuideGridView(
                                                     }
                                                 },
                                             quiet = !live,
-                                        ) {
+                                        ) { focused ->
+                                            val muted = if (focused) LocalContentColor.current.copy(alpha = MarqueeOpacity.ON_FOCUS_MUTED) else c.inkMuted
                                             Box(Modifier.fillMaxSize()) {
-                                                Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                                                    Text(p.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                                                    Text("${fmtClock(p.start)}–${fmtClock(p.end)}" + if (pastCatchup) "  ·  Catchup" else "", maxLines = 1,
-                                                        style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.6f))
+                                                Column(Modifier.fillMaxSize().padding(horizontal = MarqueeDimens.space3, vertical = MarqueeDimens.space2),
+                                                    verticalArrangement = Arrangement.SpaceBetween) {
+                                                    Text(p.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MarqueeTheme.type.callout)
+                                                    Text("${fmtClock(p.start)}–${fmtClock(p.end)}" + if (pastCatchup) " · Catchup" else "", maxLines = 1,
+                                                        style = MarqueeTheme.type.caption, color = muted)
                                                 }
-                                                if (live) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p.progress(now).toFloat()).height(3.dp).background(TunerColors.accent))
+                                                if (live) MarqueeProgress(p.progress(now).toFloat(), Modifier.align(Alignment.BottomStart),
+                                                    watched = false, color = if (focused) LocalContentColor.current else null)
                                             }
                                         }
                                     }
                                     // Now, as a line through the row.
                                     if (now.epochSecond in windowStartEpoch until windowEnd) {
-                                        Box(Modifier.offset(x = perSecond * (now.epochSecond - windowStartEpoch).toFloat()).width(2.dp).fillMaxHeight()
-                                            .background(TunerColors.accent.copy(alpha = 0.8f)))
+                                        Box(Modifier.offset(x = perSecond * (now.epochSecond - windowStartEpoch).toFloat()).width(MarqueeSizes.guideNow).fillMaxHeight()
+                                            .background(c.accent))
                                     }
                                 }
                             }
@@ -547,15 +545,14 @@ private fun GuideGridView(
     }
 }
 
-/** A guide cell: quiet until focused, then white with dark text. The programme on now sits a little brighter. */
+/** A guide cell: `surface-200` when live, `surface-100` otherwise, and `focus-surface` with `on-focus` text when focused. */
 @Composable
 private fun GuideCell(onClick: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null, quiet: Boolean = false, focusedScale: Float = 1f,
-                      content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
-    Surface(
+                      content: @Composable BoxScope.(onFocusFill: Boolean) -> Unit) {
+    val c = MarqueeTheme.colors
+    MarqueeSurface(
         onClick = onClick, onLongClick = onLongClick, modifier = modifier,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
-        colors = ClickableSurfaceDefaults.colors(containerColor = if (quiet) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.11f),
-            contentColor = Color.White, focusedContainerColor = Color.White, focusedContentColor = TunerColors.onFocus),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
-    ) { Box(Modifier.fillMaxSize(), content = content) }
+        shape = MarqueeShapes.md, focusedScale = focusedScale,
+        colors = marqueeControlColors(if (quiet) c.surface100 else c.surface200),
+    ) { focused -> Box(Modifier.fillMaxSize()) { content(focused) } }
 }
