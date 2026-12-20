@@ -29,7 +29,15 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
+import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import app.tuner.tv.ui.initialFocus
 import app.tuner.tv.ui.rememberedFocus
@@ -44,19 +52,31 @@ private fun pinnedAt(at: Dp): BringIntoViewSpec {
     } }
 }
 
-/** Where a focused shelf's cards start: its heading sits at the top of the safe area. */
-@Composable
-private fun shelfBaseline(): Dp = MarqueeDimens.safeY + with(LocalDensity.current) { MarqueeTypography.title3.lineHeight.toDp() } + MarqueeDimens.space6
-
 /**
- * A page of shelves. Moving down brings the next shelf up to a fixed baseline. Rows bring their own horizontal
- * scrolling; anything else that should scroll to the top (a hero, a search field) asks for it when focused.
+ * Whatever takes focus inside this block, the page scrolls the block's top to the top of the safe area (`inset` below
+ * the screen's edge): a hero shows whole, and a shelf comes up with its heading. Use inside `MarqueeShelves`.
  */
+fun Modifier.pinnedToTop(inset: Dp = MarqueeDimens.safeY): Modifier = this then PinnedToTopElement(inset)
+
+private data class PinnedToTopElement(val inset: Dp) : ModifierNodeElement<PinnedToTopNode>() {
+    override fun create() = PinnedToTopNode(inset)
+    override fun update(node: PinnedToTopNode) { node.inset = inset }
+    override fun InspectorInfo.inspectableProperties() { name = "pinnedToTop" }
+}
+
+private class PinnedToTopNode(var inset: Dp) : Modifier.Node(), BringIntoViewModifierNode {
+    override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) {
+        val top = -with(requireDensity()) { inset.toPx() }
+        bringIntoView { Rect(0f, top, 1f, top + 1f) }
+    }
+}
+
+/** A page of shelves: every block in it marks itself `pinnedToTop`. Rows bring their own horizontal scrolling. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MarqueeShelves(modifier: Modifier = Modifier, state: LazyListState = rememberLazyListState(), top: Dp = MarqueeDimens.safeY, content: LazyListScope.() -> Unit) {
-    CompositionLocalProvider(LocalBringIntoViewSpec provides pinnedAt(shelfBaseline())) {
-        // Room under the last shelf, so it can come up to the baseline like the others.
+    CompositionLocalProvider(LocalBringIntoViewSpec provides pinnedAt(0.dp)) {
+        // Room under the last shelf, so it can come up to the top like the others.
         LazyColumn(modifier.fillMaxSize(), state, PaddingValues(top = top, bottom = MarqueeSizes.posterHeight), content = content)
     }
 }
@@ -93,7 +113,7 @@ fun <T> MarqueeShelf(
     // whenever the row changed (Continue watching reorders after anything is watched, and Home reloads on every
     // database change) or the card scrolled back into view.
     var tookFocus by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.padding(bottom = MarqueeDimens.space8)) {
+    Column(modifier.pinnedToTop().padding(bottom = MarqueeDimens.space8)) {
         if (title != null) MarqueeHeading(title, Modifier.padding(start = MarqueeDimens.safeX, end = MarqueeDimens.safeX, bottom = MarqueeDimens.space6), note)
         CompositionLocalProvider(LocalBringIntoViewSpec provides pinnedAt(MarqueeDimens.safeX)) {
             LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(gutter), verticalAlignment = Alignment.Top,

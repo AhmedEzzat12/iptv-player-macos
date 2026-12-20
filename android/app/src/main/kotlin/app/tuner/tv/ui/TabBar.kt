@@ -44,6 +44,8 @@ class TabBarState {
     /** The page has scrolled down into its shelves: the bar gets out of the way. */
     var pageScrolled by mutableStateOf(false)
     var hasFocus by mutableStateOf(false)
+    /** Moves focus to the open section's tab. Set by the shell. */
+    var focus: () -> Unit = {}
 }
 
 val LocalTabBar = staticCompositionLocalOf { TabBarState() }

@@ -20,15 +20,13 @@ import app.tuner.tv.designsystem.MarqueeLandscapeCard
 import app.tuner.tv.designsystem.MarqueePosterCard
 import app.tuner.tv.designsystem.MarqueeShelf
 import app.tuner.tv.designsystem.PosterGutter
-import app.tuner.tv.ui.ItemMenu
-import app.tuner.tv.ui.MenuAction
+import app.tuner.tv.ui.ChannelMenu
 import app.tuner.tv.ui.PlaybackItem
 import app.tuner.tv.ui.ShelfPage
 import app.tuner.tv.ui.TitleMenu
 import app.tuner.tv.ui.TitleRef
 import app.tuner.tv.ui.rememberScreenState
 import java.time.Instant
-import kotlinx.coroutines.launch
 
 /**
  * The Favorites section: favourite channels (with what's on), movies and shows, one row each, newest favourite first.
@@ -84,10 +82,5 @@ fun FavoritesScreen(onPlay: (PlaybackItem) -> Unit, onOpenMovie: (String) -> Uni
         }
     }
     titleMenu?.let { ref -> TitleMenu(ref, onOpen = { if (it.isSeries) onOpenSeries(it.id) else onOpenMovie(it.id) }) { titleMenu = null } }
-    channelMenu?.let { ch ->
-        ItemMenu(ch.displayName, listOf(
-            MenuAction("Watch") { onPlay(PlaybackItem.Live(ch, channels.map { it.channel })) },
-            MenuAction("Remove from favorites") { app.scope.launch { app.library.setFavorite(ch.id, false) } },
-        )) { channelMenu = null }
-    }
+    channelMenu?.let { ch -> ChannelMenu(ch, onWatch = { onPlay(PlaybackItem.Live(ch, channels.map { it.channel })) }) { channelMenu = null } }
 }

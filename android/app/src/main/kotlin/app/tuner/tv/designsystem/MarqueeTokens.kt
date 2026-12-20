@@ -145,6 +145,7 @@ object MarqueeSizes {
     val titleArt = 96.dp
     val titleArtWidth = 400.dp
     val detailTextWidth = 600.dp
+    val resumeBar = 120.dp
     val creditRole = 96.dp
     val field = 56.dp
     val fieldWidth = 720.dp

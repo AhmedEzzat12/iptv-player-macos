@@ -111,8 +111,9 @@ fun AppShell() {
     }
 
     BackHandler(enabled = playing == null && (stack.isNotEmpty() || !bar.hasFocus)) {
-        if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) else runCatching { tabFocus.getValue(selected).requestFocus() }
+        if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) else bar.focus()
     }
+    bar.focus = { runCatching { tabFocus.getValue(selected).requestFocus() } }
     // Choosing a section moves focus into it (an empty one, with nothing to focus, leaves it on its tab). A new section's own
     // first focus (`initialFocus`: Search's field) goes first; the page only takes focus here if nothing did.
     var chose by remember { mutableStateOf(0) }
@@ -133,7 +134,7 @@ fun AppShell() {
                     .onKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown || e.key != Key.DirectionUp) false
                         else {
-                            if (!focusManager.moveFocus(FocusDirection.Up) && stack.isEmpty()) runCatching { tabFocus.getValue(selected).requestFocus() }
+                            if (!focusManager.moveFocus(FocusDirection.Up) && stack.isEmpty()) bar.focus()
                             true
                         }
                     }
