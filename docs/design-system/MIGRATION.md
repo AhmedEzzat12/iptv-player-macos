@@ -8,7 +8,7 @@ Running checklist for the plan in `AUDIT.md` (approved 2026-12-20 with D1–D6 a
 - [x] Phase 3: components and previews
 - [ ] Phase 4: screens
   - [x] 1 Dialogs and menus
-  - [ ] 2 Favorites
+  - [x] 2 Favorites
   - [x] 3 Navigation (top tabs)
   - [ ] 4 Search
   - [ ] 5 Home

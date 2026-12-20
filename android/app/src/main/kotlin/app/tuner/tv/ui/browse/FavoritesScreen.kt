@@ -1,8 +1,5 @@
 package app.tuner.tv.ui.browse
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,29 +7,28 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import app.tuner.core.models.Channel
 import app.tuner.core.models.Movie
 import app.tuner.core.models.Series
-import app.tuner.data.Change
 import app.tuner.data.Library
 import app.tuner.tv.app
-import app.tuner.tv.ui.CardSize
+import app.tuner.tv.designsystem.BadgeStyle
+import app.tuner.tv.designsystem.MarqueeEmpty
+import app.tuner.tv.designsystem.MarqueeLandscapeCard
+import app.tuner.tv.designsystem.MarqueePosterCard
+import app.tuner.tv.designsystem.MarqueeShelf
+import app.tuner.tv.designsystem.PosterGutter
 import app.tuner.tv.ui.ItemMenu
 import app.tuner.tv.ui.MenuAction
-import app.tuner.tv.ui.PageTitle
-import app.tuner.tv.ui.Placeholder
 import app.tuner.tv.ui.PlaybackItem
-import app.tuner.tv.ui.PosterCard
-import app.tuner.tv.ui.Shelf
+import app.tuner.tv.ui.ShelfPage
 import app.tuner.tv.ui.TitleMenu
 import app.tuner.tv.ui.TitleRef
-import app.tuner.tv.ui.WideCard
 import app.tuner.tv.ui.rememberScreenState
-import kotlinx.coroutines.launch
 import java.time.Instant
+import kotlinx.coroutines.launch
 
 /**
  * The Favorites section: favourite channels (with what's on), movies and shows, one row each, newest favourite first.
@@ -62,29 +58,28 @@ fun FavoritesScreen(onPlay: (PlaybackItem) -> Unit, onOpenMovie: (String) -> Uni
     }
     if (!loaded) return
     if (channels.isEmpty() && movies.isEmpty() && shows.isEmpty()) {
-        return Placeholder("No favorites yet", "Hold OK on a channel, movie or show to add it.")
+        return MarqueeEmpty("No favorites yet", "Hold OK on a channel, movie or show to add it.")
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
-        item(key = "title") { PageTitle("Favorites") }
+    ShelfPage {
         item(key = "channels") {
-            Shelf("Channels", channels, { it.channel.id }, focusFirst = true) { (ch, program) ->
-                WideCard(program?.title ?: ch.displayName,
+            MarqueeShelf("Channels", channels, { it.channel.id }, focusFirst = true) { (ch, program) ->
+                MarqueeLandscapeCard(program?.title ?: ch.displayName,
                     if (program != null) "${ch.displayName} · ${fmtClock(program.start)}–${fmtClock(program.end)}" else ch.number?.let { "Channel $it" },
-                    program?.iconURL ?: ch.logoURL, progress = program?.progress(), width = CardSize.WIDE,
-                    fitImage = program?.iconURL == null, badge = "LIVE", onLongClick = { channelMenu = ch }) {
+                    program?.iconURL ?: ch.logoURL, progress = program?.progress()?.toFloat(), watched = false,
+                    fitImage = program?.iconURL == null, badge = "Live", badgeStyle = BadgeStyle.LIVE, onLongClick = { channelMenu = ch }) {
                     onPlay(PlaybackItem.Live(ch, channels.map { it.channel }))
                 }
             }
         }
         item(key = "movies") {
-            Shelf("Movies", movies, { it.id }, focusFirst = channels.isEmpty()) { m ->
-                PosterCard(m.name, m.posterURL, m.year, onLongClick = { titleMenu = TitleRef(m.id, m.name, false) }) { onOpenMovie(m.id) }
+            MarqueeShelf("Movies", movies, { it.id }, gutter = PosterGutter, focusFirst = channels.isEmpty()) { m ->
+                MarqueePosterCard(m.name, m.posterURL, m.year, "Movie", onLongClick = { titleMenu = TitleRef(m.id, m.name, false) }) { onOpenMovie(m.id) }
             }
         }
         item(key = "shows") {
-            Shelf("TV Shows", shows, { it.id }, focusFirst = channels.isEmpty() && movies.isEmpty()) { s ->
-                PosterCard(s.name, s.coverURL, s.year, onLongClick = { titleMenu = TitleRef(s.id, s.name, true) }) { onOpenSeries(s.id) }
+            MarqueeShelf("TV shows", shows, { it.id }, gutter = PosterGutter, focusFirst = channels.isEmpty() && movies.isEmpty()) { s ->
+                MarqueePosterCard(s.name, s.coverURL, s.year, "TV show", onLongClick = { titleMenu = TitleRef(s.id, s.name, true) }) { onOpenSeries(s.id) }
             }
         }
     }
@@ -92,7 +87,7 @@ fun FavoritesScreen(onPlay: (PlaybackItem) -> Unit, onOpenMovie: (String) -> Uni
     channelMenu?.let { ch ->
         ItemMenu(ch.displayName, listOf(
             MenuAction("Watch") { onPlay(PlaybackItem.Live(ch, channels.map { it.channel })) },
-            MenuAction("Remove from Favorites") { app.scope.launch { app.library.setFavorite(ch.id, false) } },
+            MenuAction("Remove from favorites") { app.scope.launch { app.library.setFavorite(ch.id, false) } },
         )) { channelMenu = null }
     }
 }
