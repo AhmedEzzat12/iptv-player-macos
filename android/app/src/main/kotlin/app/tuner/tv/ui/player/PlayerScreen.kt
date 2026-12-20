@@ -45,11 +45,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -66,7 +67,6 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.tuner.core.models.EndOfMediaStall
 import app.tuner.core.models.EpisodeNavigation
@@ -78,10 +78,15 @@ import app.tuner.core.net.HttpClient
 import app.tuner.core.providers.XtreamURLs
 import app.tuner.data.PlayableStream
 import app.tuner.tv.app
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeNotice
+import app.tuner.tv.designsystem.MarqueePanel
+import app.tuner.tv.designsystem.MarqueeShapes
+import app.tuner.tv.designsystem.MarqueeSizes
+import app.tuner.tv.designsystem.MarqueeTheme
 import app.tuner.tv.ui.PlaybackItem
-import app.tuner.tv.ui.TunerColors
-import app.tuner.tv.ui.Eyebrow
 import app.tuner.tv.ui.browse.fmtClock
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -615,13 +620,12 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit, onGoToShow: (String
         flash?.let { PlayPauseFlash(it) }
         if ((chromeVisible || message != null) && !optionsOpen) PlayerChrome(item, position, duration, buffered, scrubTo, liveNow, liveNext)
 
+        val c = MarqueeTheme.colors
         message?.let {
-            Box(Modifier.align(Alignment.Center).background(TunerColors.surface.copy(alpha = 0.92f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(28.dp)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(it, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Press Back to close" + if (item is PlaybackItem.Live) ", or change channel" else "", color = Color.White.copy(alpha = 0.7f))
-                }
+            MarqueePanel(Modifier.align(Alignment.Center)) {
+                MarqueeNotice(it)
+                Text("Press Back to close" + if (item is PlaybackItem.Live) ", or change channel" else "",
+                    style = MarqueeTheme.type.body, color = c.inkMuted)
             }
         }
 
@@ -629,40 +633,39 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit, onGoToShow: (String
             // The Apple TV app's Up Next card: the next episode's picture and title, and a countdown.
             val ep = item as? PlaybackItem.EpisodeItem
             val nextEp = ep?.let { EpisodeNavigation.neighbor(it.episode.id, it.episodes, 1) }
-            Row(Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = if (chromeVisible) 150.dp else 48.dp)
-                .background(TunerColors.raised.copy(alpha = 0.96f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(14.dp),
+            Row(Modifier.align(Alignment.BottomEnd).padding(end = MarqueeDimens.safeX, bottom = if (chromeVisible) MarqueeSizes.abovePlayerControls else MarqueeDimens.safeY)
+                .background(c.surface100, MarqueeShapes.lg).padding(MarqueeDimens.space4),
+                horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4),
                 verticalAlignment = Alignment.CenterVertically) {
                 val still = nextEp?.imageURL ?: ep?.series?.backdropURL
                 if (still != null) {
-                    coil3.compose.AsyncImage(still, null, Modifier.size(160.dp, 90.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                    Spacer(Modifier.width(16.dp))
+                    AsyncImage(still, null, Modifier.size(MarqueeSizes.upNextArtWidth, MarqueeSizes.upNextArtHeight).clip(MarqueeShapes.md),
+                        contentScale = ContentScale.Crop)
                 }
-                Column(Modifier.width(260.dp)) {
-                    Text("UP NEXT IN $seconds", style = Eyebrow, color = TunerColors.accent)
-                    Spacer(Modifier.height(4.dp))
-                    Text(nextEp?.let { "S${it.season}, E${it.number} · ${it.title}" } ?: "Next episode", style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(6.dp))
-                    Text("Press OK to play now", style = MaterialTheme.typography.bodySmall, color = TunerColors.secondary)
+                Column(Modifier.width(MarqueeSizes.upNextText), verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1)) {
+                    Text("UP NEXT IN $seconds", style = MarqueeTheme.type.overline, color = c.accent)
+                    Text(nextEp?.let { "S${it.season}, E${it.number} · ${it.title}" } ?: "Next episode", style = MarqueeTheme.type.headline,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("Press OK to play now", style = MarqueeTheme.type.caption, color = c.inkMuted)
                 }
             }
         }
 
         status?.let {
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 40.dp)
-                .background(TunerColors.surface.copy(alpha = 0.92f), androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 22.dp, vertical = 10.dp)) {
-                Text(it, style = MaterialTheme.typography.titleSmall)
+            Box(Modifier.align(Alignment.TopCenter).padding(top = MarqueeDimens.safeY)
+                .background(c.surface100, MarqueeShapes.pill).padding(horizontal = MarqueeDimens.space6, vertical = MarqueeDimens.space3)) {
+                Text(it, style = MarqueeTheme.type.callout)
             }
         }
 
         // Like the Apple player: the button stays for a few seconds after entering an intro/credits, then only with
         // the controls showing.
         skipPrompt?.takeIf { (it.isFresh || chromeVisible) && upNext == null && !optionsOpen }?.let { prompt ->
-            Box(Modifier.align(Alignment.BottomEnd).padding(end = 56.dp, bottom = if (chromeVisible) 136.dp else 48.dp)
-                .background(Color.White, androidx.compose.foundation.shape.CircleShape).padding(horizontal = 26.dp, vertical = 13.dp)) {
-                Text(if (prompt.segment.kind == SkipSegment.Kind.CREDITS) "Skip Credits" else if (prompt.segment.kind == SkipSegment.Kind.RECAP) "Skip Recap" else "Skip Intro",
-                    color = TunerColors.onFocus, style = MaterialTheme.typography.titleSmall)
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = MarqueeDimens.safeX, bottom = if (chromeVisible) MarqueeSizes.abovePlayerControls else MarqueeDimens.safeY)
+                .height(MarqueeSizes.button).background(c.focusOnArt, MarqueeShapes.pill).padding(horizontal = MarqueeSizes.buttonPadding),
+                contentAlignment = Alignment.Center) {
+                Text(if (prompt.segment.kind == SkipSegment.Kind.CREDITS) "Skip credits" else if (prompt.segment.kind == SkipSegment.Kind.RECAP) "Skip recap" else "Skip intro",
+                    color = c.onFocusOnArt, style = MarqueeTheme.type.headline)
             }
         }
 
@@ -696,11 +699,11 @@ private fun playerActions(item: PlaybackItem, favorite: Boolean, onEpisode: (Int
                           onGoToShow: (String) -> Unit): List<PlayerAction> =
     when (item) {
         is PlaybackItem.EpisodeItem -> listOfNotNull(
-            EpisodeNavigation.neighbor(item.episode.id, item.episodes, 1)?.let { PlayerAction("Next Episode · S${it.season}, E${it.number}") { onEpisode(1) } },
-            EpisodeNavigation.neighbor(item.episode.id, item.episodes, -1)?.let { PlayerAction("Previous Episode · S${it.season}, E${it.number}") { onEpisode(-1) } },
+            EpisodeNavigation.neighbor(item.episode.id, item.episodes, 1)?.let { PlayerAction("Next episode · S${it.season}, E${it.number}") { onEpisode(1) } },
+            EpisodeNavigation.neighbor(item.episode.id, item.episodes, -1)?.let { PlayerAction("Previous episode · S${it.season}, E${it.number}") { onEpisode(-1) } },
             // Stops playback and opens the show's page (an episode started from Home has no page under the player).
-            PlayerAction("Go to Show") { onGoToShow(item.series.id) },
+            PlayerAction("Go to show") { onGoToShow(item.series.id) },
         )
-        is PlaybackItem.Live -> listOf(PlayerAction(if (favorite) "Remove from Favorites" else "Add to Favorites") { onFavorite(item) })
+        is PlaybackItem.Live -> listOf(PlayerAction(if (favorite) "Remove from favorites" else "Add to favorites") { onFavorite(item) })
         else -> emptyList()
     }

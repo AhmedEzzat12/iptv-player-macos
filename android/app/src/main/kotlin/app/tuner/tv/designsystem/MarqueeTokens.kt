@@ -155,7 +155,10 @@ object MarqueeSizes {
     val qrCode = 320.dp
     val playerSymbol = 96.dp
     val playerIcon = 56.dp
+    val playerSpinner = 64.dp
     val playerStroke = 6.dp
+    val playerLogoWidth = 72.dp
+    val playerLogoHeight = 44.dp
     val scrubber = 6.dp
     val scrubberThumb = 14.dp
     val playerPanel = 400.dp

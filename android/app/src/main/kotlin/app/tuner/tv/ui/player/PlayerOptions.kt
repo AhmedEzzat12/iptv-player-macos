@@ -1,16 +1,12 @@
 package app.tuner.tv.ui.player
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Check
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,9 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.TrackSelectionOverride
@@ -28,12 +23,14 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.tv.material3.ListItem
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.tuner.core.audio.SleepTimer
 import app.tuner.core.audio.SleepTimerOption
-import app.tuner.tv.ui.TunerColors
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeListRow
+import app.tuner.tv.designsystem.MarqueeShapes
+import app.tuner.tv.designsystem.MarqueeSizes
+import app.tuner.tv.designsystem.MarqueeTheme
 import app.tuner.tv.ui.initialFocus
 import java.util.Locale
 
@@ -134,7 +131,7 @@ fun PlayerOptionsPanel(
             subtitles.map { c -> Row("s${c.label}${c.index}", c.label, c.selected) { onSubtitle(c) } }))
         add("Picture" to VideoAspect.entries.map { a -> Row("p${a.name}", a.title, a == aspect) { onAspect(a) } })
         val timer = sleep?.option
-        add("Sleep Timer" to buildList {
+        add("Sleep timer" to buildList {
             add(Row("t-off", "Off", timer == null) { onSleep(null) })
             SleepTimerOption.presets.forEach { o ->
                 val minutes = (o as SleepTimerOption.Minutes).minutes
@@ -143,46 +140,37 @@ fun PlayerOptionsPanel(
             add(Row("t-end", if (isLive) "When this programme ends" else "When this ends", timer == SleepTimerOption.EndOfItem) { onSleep(SleepTimerOption.EndOfItem) })
         })
     }
-    // The first shortcut when there are any (Next Episode is what's usually wanted), else the first section's choice.
+    // The first shortcut when there are any (Next episode is what's usually wanted), else the first section's choice.
     val firstSelected = if (actions.isNotEmpty()) sections.first().second.first().key
         else sections.firstOrNull()?.second?.firstOrNull { it.selected }?.key
+    val c = MarqueeTheme.colors
 
-    // A dark glass panel on the right with rounded inner corners, small grey section titles and quiet rows that turn
-    // white when focused (the Apple TV app's player menus). The ticked choice keeps a check, not a grey fill, so the
-    // focused row is the only bright one.
-    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f)))) {
+    // A panel on the right on `surface-100` with `radius-xl`, overline headings and MarqueeListRow choices.
+    // The ticked choice keeps a check, not a fill, so the focused row is the only bright one.
+    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.4f to Color.Transparent, 1f to c.scrim.copy(alpha = 0.6f)))) {
         LazyColumn(
-            Modifier.align(Alignment.CenterEnd).padding(vertical = 24.dp, horizontal = 24.dp).width(400.dp).fillMaxHeight()
-                .background(TunerColors.raised.copy(alpha = 0.96f), androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 18.dp),
+            Modifier.align(Alignment.CenterEnd).padding(vertical = MarqueeDimens.safeY, horizontal = MarqueeDimens.safeX).width(MarqueeSizes.playerPanel).fillMaxHeight()
+                .background(c.surface100, MarqueeShapes.xl).padding(horizontal = MarqueeDimens.space3),
+            verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1),
+            contentPadding = PaddingValues(vertical = MarqueeDimens.space4),
         ) {
             for ((title, rows) in sections) {
                 item(key = "h$title") {
                     Text(
-                        (if (title == "Sleep Timer" && sleepRemaining != null) "$title · ${SleepTimer.label(sleepRemaining)} left" else title).uppercase(),
-                        style = app.tuner.tv.ui.Eyebrow, color = TunerColors.secondary,
-                        modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 6.dp),
+                        (if (title == "Sleep timer" && sleepRemaining != null) "$title · ${SleepTimer.label(sleepRemaining)} left" else title).uppercase(),
+                        style = MarqueeTheme.type.overline, color = c.inkMuted,
+                        modifier = Modifier.padding(start = MarqueeDimens.space4, top = MarqueeDimens.space4, bottom = MarqueeDimens.space2),
                     )
                 }
                 items(rows, key = { it.key }) { row ->
-                    androidx.tv.material3.Surface(
+                    val isAction = row.key.startsWith("x")
+                    MarqueeListRow(
+                        label = row.title,
                         onClick = row.onClick,
-                        modifier = Modifier.fillMaxWidth().height(46.dp).initialFocus(enabled = row.key == firstSelected),
-                        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
-                        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, contentColor = Color.White,
-                            focusedContainerColor = Color.White, focusedContentColor = TunerColors.onFocus),
-                        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
-                    ) {
-                        androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.width(28.dp)) {
-                                if (row.selected) androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Check, null, Modifier.size(18.dp))
-                            }
-                            Text(row.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (row.selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal)
-                            if (row.key.startsWith("x")) androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.ChevronRight, null, Modifier.size(20.dp))
-                        }
-                    }
+                        modifier = Modifier.initialFocus(enabled = row.key == firstSelected),
+                        ticked = if (isAction) null else row.selected,
+                        chevron = isAction,
+                    )
                 }
             }
         }
