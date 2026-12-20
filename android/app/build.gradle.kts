@@ -63,6 +63,8 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.material.icons)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
     implementation(libs.tv.material)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -79,4 +81,15 @@ dependencies {
     // Installs the baseline profiles (the app's, below, and Compose's own) on sideloaded installs, which get no cloud
     // profile from Play: without it the app ran interpreted/JIT and every new screen stuttered on TV boxes.
     implementation(libs.androidx.profileinstaller)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(kotlin("test-junit5"))
+    testImplementation(libs.kotlinx.serialization.json)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // MarqueeTokensTest reads it: a token change must run the test again.
+    inputs.file(rootProject.file("../docs/design-system/tokens.json"))
 }
