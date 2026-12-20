@@ -1,24 +1,35 @@
 package app.tuner.tv.ui.browse
 
-import app.tuner.tv.ui.rememberedFocus
-import app.tuner.tv.ui.PillButton
-import app.tuner.tv.ui.rememberScreenState
-import app.tuner.tv.ui.SideListRow
-import app.tuner.tv.ui.ProgressLine
-import androidx.compose.material.icons.filled.History
-import androidx.tv.material3.Icon
-import app.tuner.tv.ui.TvDialog
-import app.tuner.tv.ui.Eyebrow
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.rounded.CalendarViewWeek
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Star
+import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
-import app.tuner.tv.ui.RenameDialog
-import app.tuner.tv.ui.MenuAction
-import app.tuner.tv.ui.ItemMenu
+import app.tuner.tv.designsystem.MarqueeButton
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeEmpty
+import app.tuner.tv.designsystem.MarqueeListRow
+import app.tuner.tv.designsystem.MarqueeOpacity
+import app.tuner.tv.designsystem.MarqueeProgress
+import app.tuner.tv.designsystem.MarqueeScale
+import app.tuner.tv.designsystem.MarqueeShapes
+import app.tuner.tv.designsystem.MarqueeSizes
+import app.tuner.tv.designsystem.MarqueeSurface
+import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.marqueeControlColors
+import app.tuner.tv.ui.Eyebrow
 import app.tuner.tv.ui.FocusBleed
+import app.tuner.tv.ui.ItemMenu
+import app.tuner.tv.ui.MenuAction
+import app.tuner.tv.ui.PillButton
+import app.tuner.tv.ui.RenameDialog
+import app.tuner.tv.ui.TvDialog
 import app.tuner.tv.ui.bleedStart
+import app.tuner.tv.ui.rememberScreenState
+import app.tuner.tv.ui.rememberedFocus
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.ui.input.key.type
@@ -155,8 +166,8 @@ fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = L
         }
     }
     LaunchedEffect(revision) {
-        groups = listOf("All Channels" to Library.ChannelScope.All, "Favorites" to Library.ChannelScope.Favorites,
-            "Recently Watched" to Library.ChannelScope.Recent) +
+        groups = listOf("All channels" to Library.ChannelScope.All, "Favorites" to Library.ChannelScope.Favorites,
+            "Recently watched" to Library.ChannelScope.Recent) +
             app.library.categories(CategoryKind.LIVE).also { cats -> liveCategories = cats.associateBy { it.id } }
                 .map { it.displayName to Library.ChannelScope.InCategory(it.id) }
     }
@@ -196,7 +207,16 @@ fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = L
         if (!showGrid) memory["live.programs.$selected"] = programsByKey
     }
 
+    val categoryList = rememberLazyListState()
+    val categoryFocus = remember { mutableMapOf<String, FocusRequester>() }
+    fun groupKey(g: Pair<String, Library.ChannelScope>) = g.first + g.second
+    var channelsHaveFocus by remember { mutableStateOf(false) }
+
     BackHandler(enabled = showGrid) { showGrid = false }
+    BackHandler(enabled = !showGrid && channelsHaveFocus) {
+        val key = groups.firstOrNull { it.second == selected }?.let(::groupKey)
+        if (key != null) runCatching { categoryFocus[key]?.requestFocus() }
+    }
 
     val now = Instant.ofEpochSecond(nowEpoch)
 
@@ -219,53 +239,59 @@ fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = L
                 onInspect = { ch, p -> inspected = ch to p },
             )
         } else {
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(250.dp).fillMaxHeight()) {
-                    PageTitle(if (initial == Library.ChannelScope.Favorites) "Favorites" else "Live TV")
-                    PillButton("TV Guide", icon = Icons.Filled.CalendarViewWeek, onClick = {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space6)) {
+                Column(Modifier.width(MarqueeSizes.sideList).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+                    MarqueeButton("TV Guide", icon = Icons.Rounded.CalendarViewWeek, onClick = {
                         windowStartEpoch = (System.currentTimeMillis() / 1000 / 1800) * 1800
                         showGrid = true
                     })
-                    Spacer(Modifier.height(14.dp))
                     // Left from the channels comes back to the selected category, not to whichever one is level with
                     // the channel (focus then rested there and switched to it). If it's scrolled out of the list, the
                     // usual search applies rather than focusing nothing.
-                    val categoryList = rememberLazyListState()
-                    val categoryFocus = remember { mutableMapOf<String, FocusRequester>() }
-                    fun groupKey(g: Pair<String, Library.ChannelScope>) = g.first + g.second
-                    LazyColumn(Modifier.fillMaxSize().bleedStart()
-                        .focusProperties {
-                            enter = { direction ->
-                                val key = groups.firstOrNull { it.second == selected }?.let(::groupKey)
-                                if (direction == FocusDirection.Left && key != null && categoryList.layoutInfo.visibleItemsInfo.any { it.key == key })
-                                    categoryFocus.getOrPut(key) { FocusRequester() } else FocusRequester.Default
-                            }
-                        }.focusGroup(),
-                        state = categoryList, verticalArrangement = Arrangement.spacedBy(2.dp),
-                        contentPadding = PaddingValues(start = FocusBleed, top = 4.dp, bottom = 48.dp)) {
+                    LazyColumn(
+                        Modifier.fillMaxSize().bleedStart()
+                            .focusProperties {
+                                enter = { direction ->
+                                    val key = groups.firstOrNull { it.second == selected }?.let(::groupKey)
+                                    if (direction == FocusDirection.Left && key != null && categoryList.layoutInfo.visibleItemsInfo.any { it.key == key })
+                                        categoryFocus.getOrPut(key) { FocusRequester() } else FocusRequester.Default
+                                }
+                            }.focusGroup(),
+                        state = categoryList, verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1),
+                        contentPadding = PaddingValues(start = FocusBleed, top = MarqueeDimens.space1, bottom = MarqueeDimens.space12),
+                    ) {
                         items(groups, key = ::groupKey) { group ->
                             val (name, grpScope) = group
-                            SideListRow(name, grpScope == selected,
-                                Modifier.focusRequester(categoryFocus.getOrPut(groupKey(group)) { FocusRequester() })
+                            MarqueeListRow(
+                                name,
+                                onClick = { selected = grpScope; focusedScope = grpScope },
+                                modifier = Modifier.focusRequester(categoryFocus.getOrPut(groupKey(group)) { FocusRequester() })
                                     .initialFocus(enabled = grpScope == initial).onFocusChanged { if (it.isFocused) focusedScope = grpScope },
-                                onLongClick = { (grpScope as? Library.ChannelScope.InCategory)?.let { menuCategory = liveCategories[it.id] } }) { selected = grpScope; focusedScope = grpScope }
+                                selected = grpScope == selected,
+                                dense = true,
+                                onLongClick = { (grpScope as? Library.ChannelScope.InCategory)?.let { menuCategory = liveCategories[it.id] } },
+                            )
                         }
                     }
                 }
-                Spacer(Modifier.width(24.dp))
-                if (channels.isEmpty()) {
-                    Placeholder(if (groups.size <= 3) "No channels yet" else "No channels here",
-                        if (groups.size <= 3) "Add a playlist in Settings to watch live TV." else null)
-                } else {
-                    val firstChannel = remember { FocusRequester() }
-                    LazyColumn(Modifier.fillMaxSize().focusRestorer(firstChannel), state = channelList, verticalArrangement = Arrangement.spacedBy(6.dp),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 48.dp, end = 4.dp)) {
-                        items(channels, key = { it.id }) { ch ->
-                            val progs = ch.epgKey?.let { programsByKey[it] }.orEmpty()
-                            val current = progs.firstOrNull { it.isLive(now) }
-                            val next = progs.firstOrNull { !it.start.isBefore(current?.end ?: now) && it != current }
-                            ChannelRow(ch, current, next, now, onClick = { onPlay(PlaybackItem.Live(ch, channels)) }, onLongClick = { menuChannel = ch },
-                                modifier = Modifier.rememberedFocus(ch.id).then(if (ch.id == channels.first().id) Modifier.focusRequester(firstChannel) else Modifier))
+                Box(Modifier.weight(1f).fillMaxHeight().onFocusChanged { channelsHaveFocus = it.hasFocus }) {
+                    if (channels.isEmpty()) {
+                        MarqueeEmpty(if (groups.size <= 3) "No channels yet" else "No channels here",
+                            if (groups.size <= 3) "Add a playlist in Settings to watch live TV." else null)
+                    } else {
+                        val firstChannel = remember { FocusRequester() }
+                        LazyColumn(
+                            Modifier.fillMaxSize().bleedStart().focusRestorer(firstChannel), state = channelList,
+                            verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space2),
+                            contentPadding = PaddingValues(start = FocusBleed, top = MarqueeDimens.space1, bottom = MarqueeDimens.space12, end = MarqueeDimens.space1),
+                        ) {
+                            items(channels, key = { it.id }) { ch ->
+                                val progs = ch.epgKey?.let { programsByKey[it] }.orEmpty()
+                                val current = progs.firstOrNull { it.isLive(now) }
+                                val next = progs.firstOrNull { !it.start.isBefore(current?.end ?: now) && it != current }
+                                ChannelRow(ch, current, next, now, onClick = { onPlay(PlaybackItem.Live(ch, channels)) }, onLongClick = { menuChannel = ch },
+                                    modifier = Modifier.rememberedFocus(ch.id).then(if (ch.id == channels.first().id) Modifier.focusRequester(firstChannel) else Modifier))
+                            }
                         }
                     }
                 }
@@ -274,22 +300,22 @@ fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = L
 
         menuChannel?.let { ch ->
             ItemMenu(ch.displayName, listOf(
-                MenuAction(if (ch.isFavorite) "Remove from Favorites" else "Add to Favorites") { scope.launch { app.library.setFavorite(ch.id, !ch.isFavorite) } },
+                MenuAction(if (ch.isFavorite) "Remove from favorites" else "Add to favorites") { scope.launch { app.library.setFavorite(ch.id, !ch.isFavorite) } },
                 MenuAction("Rename…") { renamingChannel = ch },
-                MenuAction("Hide Channel") { scope.launch { app.library.setChannelHidden(ch.id, true) } },
+                MenuAction("Hide channel") { scope.launch { app.library.setChannelHidden(ch.id, true) } },
             )) { menuChannel = null }
         }
         menuCategory?.let { cat ->
             ItemMenu(cat.displayName, listOf(
                 MenuAction("Rename…") { renamingCategory = cat },
-                MenuAction("Hide Category") { scope.launch { app.library.setCategoryHidden(cat.id, true); selected = Library.ChannelScope.All } },
+                MenuAction("Hide category") { scope.launch { app.library.setCategoryHidden(cat.id, true); selected = Library.ChannelScope.All } },
             )) { menuCategory = null }
         }
         renamingChannel?.let { ch ->
-            RenameDialog("Rename Channel", ch.alias ?: "", ch.name, onSave = { scope.launch { app.library.renameChannel(ch.id, it) } }) { renamingChannel = null }
+            RenameDialog("Rename channel", ch.alias ?: "", ch.name, onSave = { scope.launch { app.library.renameChannel(ch.id, it) } }) { renamingChannel = null }
         }
         renamingCategory?.let { cat ->
-            RenameDialog("Rename Category", cat.alias ?: "", cat.name, onSave = { scope.launch { app.library.renameCategory(cat.id, it) } }) { renamingCategory = null }
+            RenameDialog("Rename category", cat.alias ?: "", cat.name, onSave = { scope.launch { app.library.renameCategory(cat.id, it) } }) { renamingCategory = null }
         }
 
         inspected?.let { (ch, prog) ->
@@ -317,44 +343,45 @@ fun LiveScreen(onPlay: (PlaybackItem) -> Unit, initial: Library.ChannelScope = L
 
 /**
  * One channel: its logo on a tile, number and name, the programme on now with its progress, and what's next. Quiet
- * until focused, then white with dark text (secondary lines follow the row's content colour so they stay readable).
+ * until focused, then `focus-surface` with `on-focus` text (the inline progress bar follows `on-focus` there so it
+ * stays visible on the light fill).
  */
 @Composable
 private fun ChannelRow(ch: Channel, current: Program?, next: Program?, now: Instant, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick, onLongClick = onLongClick, modifier = modifier.fillMaxWidth().height(78.dp),
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
-        colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.05f), contentColor = Color.White,
-            focusedContainerColor = Color.White, focusedContentColor = TunerColors.onFocus),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-    ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(96.dp, 54.dp).background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                if (ch.logoURL != null) AsyncImage(ch.logoURL, null, Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
-                else Text(ch.number?.toString() ?: ch.displayName.take(2), style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.6f))
+    val c = MarqueeTheme.colors
+    MarqueeSurface(
+        onClick = onClick, onLongClick = onLongClick,
+        modifier = modifier.fillMaxWidth().height(MarqueeSizes.channelRow),
+        shape = MarqueeShapes.md, focusedScale = MarqueeScale.ROW,
+        colors = marqueeControlColors(Color.Transparent),
+    ) { focused ->
+        val muted = if (focused) LocalContentColor.current.copy(alpha = MarqueeOpacity.ON_FOCUS_MUTED) else c.inkMuted
+        val subtle = if (focused) LocalContentColor.current.copy(alpha = MarqueeOpacity.ON_FOCUS_MUTED) else c.inkSubtle
+        Row(Modifier.fillMaxSize().padding(horizontal = MarqueeDimens.space3), Arrangement.spacedBy(MarqueeDimens.space4), Alignment.CenterVertically) {
+            Box(Modifier.size(MarqueeSizes.channelLogoWidth, MarqueeSizes.channelLogoHeight).background(c.surface200, MarqueeShapes.md), contentAlignment = Alignment.Center) {
+                if (ch.logoURL != null) AsyncImage(ch.logoURL, null, Modifier.fillMaxSize().padding(MarqueeDimens.space2), contentScale = ContentScale.Fit)
+                else Text(ch.number?.toString() ?: ch.displayName.take(2), style = MarqueeTheme.type.callout, color = c.inkMuted)
             }
-            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ch.number?.let { Text("$it", style = MaterialTheme.typography.titleSmall, color = LocalContentColor.current.copy(alpha = 0.55f)); Spacer(Modifier.width(8.dp)) }
-                    Text(ch.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (ch.isFavorite) { Spacer(Modifier.width(8.dp)); Text("★", color = TunerColors.accent, style = MaterialTheme.typography.titleSmall) }
+                Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space2), verticalAlignment = Alignment.CenterVertically) {
+                    ch.number?.let { Text("$it", style = MarqueeTheme.type.callout, color = muted) }
+                    Text(ch.displayName, style = MarqueeTheme.type.headline, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (ch.isFavorite) Icon(Icons.Rounded.Star, "Favorite", Modifier.size(MarqueeSizes.rowIcon), tint = if (focused) LocalContentColor.current else c.accent)
                 }
                 if (current != null) {
-                    Spacer(Modifier.height(3.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(current.title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = LocalContentColor.current.copy(alpha = 0.8f), modifier = Modifier.weight(1f, fill = false))
-                        Spacer(Modifier.width(10.dp))
-                        Box(Modifier.width(64.dp)) { ProgressLine(current.progress(now), color = TunerColors.accent) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space3), verticalAlignment = Alignment.CenterVertically) {
+                        Text(current.title, style = MarqueeTheme.type.callout, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = muted, modifier = Modifier.weight(1f, fill = false))
+                        Box(Modifier.width(MarqueeSizes.inlineProgress)) {
+                            MarqueeProgress(current.progress(now).toFloat(), watched = false, color = if (focused) LocalContentColor.current else null)
+                        }
                     }
                 }
-                if (next != null) Text("Next  ${fmtClock(next.start)}  ${next.title}", style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, color = LocalContentColor.current.copy(alpha = 0.5f))
-                if (current == null && next == null) Text("No programme information", style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.45f))
+                if (next != null) Text("Next · ${fmtClock(next.start)} ${next.title}", style = MarqueeTheme.type.caption, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, color = subtle)
+                if (current == null && next == null) Text("No programme information", style = MarqueeTheme.type.caption, color = subtle)
             }
-            if (ch.hasCatchup) Icon(Icons.Filled.History, "Catchup", Modifier.padding(start = 12.dp).size(20.dp), tint = LocalContentColor.current.copy(alpha = 0.5f))
+            if (ch.hasCatchup) Icon(Icons.Rounded.History, "Catchup", Modifier.size(MarqueeSizes.rowIcon), tint = muted)
         }
     }
 }
