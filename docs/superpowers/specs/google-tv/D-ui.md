@@ -6,16 +6,19 @@ not translated: same information and behaviour, laid out for 10-foot viewing.
 
 ## Global rules
 
-- Compose for TV (`androidx.tv:tv-material`) + Compose Foundation lazy layouts. Reference canvas 1920×1080 dp
-  scaled (TV density); overscan-safe margins: 48 dp left/right, 27 dp top/bottom.
-- Dark theme only. Background `#0B0B0D`; surfaces `#1A1A1E`; text primary `#FFFFFF`, secondary `#FFFFFF` at 60%.
-  Accent from `accent` preference (default cyan `#00D4FF`, other values from `AccentTheme` in `Preferences.swift`).
-- Type: system sans (Roboto/Google Sans as available). Sizes: page title 48 sp, row title 28 sp, card title 20 sp,
-  body 18 sp, caption 16 sp. Nothing below 16 sp.
-- **Focus**: the focused card scales to 1.08 with a 3 dp white border and a soft glow; focused buttons fill white
-  with dark text (TV Material defaults). Focus must always be visible. On every navigation, focus lands on the most
-  useful element (listed per screen). Returning Back restores focus to the element that opened the page
-  (`FocusRequester` + `rememberSaveable` key per page).
+Visual tokens, typography, spacing, focus engine and components follow `docs/design-system/README.md` and
+`docs/design-system/tokens.json` (Marquee TV, approved in `docs/design-system/AUDIT.md` with D1–D6).
+
+- Compose for TV (`androidx.tv:tv-material`) + Compose Foundation lazy layouts. Reference canvas 960×540 dp
+  (1920×1080 at 320 dpi); overscan-safe margins: 48 dp left/right (`safe-x`), 27 dp top/bottom (`safe-y`).
+- Dark theme default (`bg` `#0B0B0F`, `surface-100` `#14141A`, `surface-200` `#1E1E26`, `accent` `#4CC2FF`,
+  `live` `#FF5A4F`); light theme tokens are built and previewed (`MarqueeTheme`).
+- Type: system sans (Roboto/Google Sans) mapped to Marquee's 9-step scale (`hero` 44/48 down to `overline` 12/16),
+  sentence case everywhere except `overline` and badges.
+- **Focus**: cards scale to 1.08 with drop shadow and top-left sheen (no border); controls scale to 1.05 and rows to
+  1.02 with `focus-surface`/`on-focus` fill, animated on Marquee's 220 ms curve (instant under Reduce Motion). Press
+  scales to 0.96 for 90 ms. On every navigation, focus lands on the primary element; returning Back restores focus to
+  the element that opened the page (`FocusMemory` + `rememberedFocus`).
 - Lists are lazy (`LazyRow`/`LazyColumn`/`LazyVerticalGrid`) with stable keys (ids from Appendix B).
 - Images: Coil with size-limited requests (poster 300×450 px, backdrop 1280×720, logo 200×200); placeholders are
   surface-coloured blocks with the title text, never spinners.
@@ -28,16 +31,18 @@ not translated: same information and behaviour, laid out for 10-foot viewing.
 
 ## Navigation shell
 
-Left `NavigationDrawer` (TV Material), collapsed to icons (72 dp), expands to icons + labels (280 dp) when focused.
+Centred top tab bar (`TabBar` built on `MarqueeTabs` / `MarqueeTab`, `AUDIT.md` D1), overlaid at `safe-y` from the top:
 
-Items, in order: **Search** (magnifier) · **Home** · **Live TV** · **Movies** · **TV Shows** · **Favorites** ·
-(spacer) · **Settings** (gear). Default selection on launch: Home (or Live TV and the last channel playing, if
-`resumeLastChannelOnLaunch` and the last session ended in live TV).
-
-- Each section keeps its own back stack (Navigation Compose nested graph per section). Selecting the open section
-  again pops it to its top page (Swift: `sectionRootRequests`).
-- Back on a section's top page moves focus to the drawer; Back on the drawer exits the app (no confirmation).
-- `GUIDE` key anywhere → Live TV.
+- Main pill (6 items): **Search** (magnifier icon) · **Home** · **Live TV** · **Movies** · **TV shows** · **Favorites**.
+- Separate pill beside it: **Settings** (gear icon).
+- Default selection on launch: Home. Selecting a section moves focus into it (an empty section keeps focus on its tab).
+- The bar hides while a shelf page is scrolled down, and reappears when it receives focus (Up from the top row or Back),
+  scrolling the page back to the top. Pushed detail/form pages and the full-screen player hide the bar and take the
+  whole screen.
+- Each section keeps its saved state (`SaveableStateHolder`) and a page stack (`AppShell`).
+- **Back** steps out one level at a time: pushed page → inner section content (category list on Live TV / Movies /
+  TV shows, pane list on Settings) → top tab bar → exit the app.
+- Up from a section's first row moves focus to the selected tab in the bar.
 
 ## Welcome (first run, no sources)
 

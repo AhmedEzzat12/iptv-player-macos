@@ -20,4 +20,18 @@ Running checklist for the plan in `AUDIT.md` (approved 2026-12-20 with D1–D6 a
   - [x] 11 Settings
   - [x] 12 Add and edit playlist
   - [x] 13 Player
-- [ ] Phase 5: verification
+- [x] Phase 5: verification
+
+## Approved decisions & deviations
+
+- **Top tabs (D1):** Search (icon), Home, Live TV, Movies, TV shows and Favorites in the main pill, with Settings as a separate icon pill beside it.
+- **Poster shelf gutter (D2):** `PosterGutter = space-4` (16 dp) so the 7th poster peeks 24 dp into the viewport; landscape shelves keep `space-5`.
+- **App-specific components (D3):** channel rows, guide cells, poster grids, dialogs, text fields, notices and player controls are built from Marquee tokens (`MarqueeSurface` / `MarqueePanels` / `MarqueeSizes`) with no new colour or typography tokens.
+- **Dense category rows (D4):** 40 dp `MarqueeListRow(dense = true)` for Live TV, Movies and TV shows category lists; Settings and menus keep 56 dp.
+- **Errors and warnings (D5):** `MarqueeNotice` (`ink` text + rounded error icon) instead of inventing a `danger` token; `live` red stays reserved for live states.
+- **Sentence case (D6):** applied across tabs, headings, buttons and menu labels, recorded in `docs/android-parity.md`.
+- **Resting shadow:** drawn in the light theme only (`FocusEngine.kt`); invisible on dark `#0B0B0F` and saves GPU draw time on low-end TV hardware.
+- **No backdrop blur behind `material`:** `Modifier.blur` blurs self content and requires API 31 (minSdk 28), while `material` at 72% opacity reads cleanly without a full-screen GPU pass.
+- **System font & `Icons.Rounded`:** uses the TV's system sans (Roboto/Google Sans) and `androidx.compose.material.icons.Icons.Rounded` rather than bundling Inter or Material Symbols.
+- **Light theme:** fully implemented, unit-tested against `tokens.json`, and previewed (`MarqueePreviews.kt`), but not user-selectable until a theme setting is added.
+- **Remaining non-designsystem literals:** four `0.dp` edge-to-edge hero top insets (`HomeScreen.kt`, `VodScreens.kt`), `Color.Black` video letterboxing (`PlayerScreen.kt`), and `android.graphics.Color.BLACK`/`WHITE` QR bitmap pixels (`PlaylistsScreen.kt`). Zero `Color(0x` or `.sp` literals outside `designsystem/`.

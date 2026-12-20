@@ -89,6 +89,7 @@ import app.tuner.tv.ui.FocusBleed
 import app.tuner.tv.ui.bleedStart
 import app.tuner.tv.ui.focusWhenReady
 import app.tuner.tv.ui.initialFocus
+import app.tuner.tv.ui.rememberedFocus
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.delay
@@ -147,7 +148,7 @@ fun PlaylistsScreen(onAdd: () -> Unit, onEdit: (String) -> Unit) {
         ) {
             when (pane) {
                 SettingsPane.PLAYLISTS -> {
-                    item { MarqueeButton("Add playlist", icon = Icons.Rounded.Add, onClick = onAdd) }
+                    item { MarqueeButton("Add playlist", icon = Icons.Rounded.Add, onClick = onAdd, modifier = Modifier.rememberedFocus("settings/add")) }
                     if (sources.isEmpty()) item { PaneNote("No playlists yet. Add one from your phone, or type it in.") }
                     items(sources, key = { it.id }) { s ->
                         MarqueePanel(Modifier.fillMaxWidth()) {
@@ -163,7 +164,7 @@ fun PlaylistsScreen(onAdd: () -> Unit, onEdit: (String) -> Unit) {
                             Spacer(Modifier.height(MarqueeDimens.space2))
                             Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space3)) {
                                 MarqueeButton("Refresh", onClick = { scope.launch { app.sync.sync(s.id); revision++ } }) // sync runs off the main thread
-                                MarqueeButton("Edit", onClick = { onEdit(s.id) })
+                                MarqueeButton("Edit", onClick = { onEdit(s.id) }, modifier = Modifier.rememberedFocus("settings/edit/${s.id}"))
                                 MarqueeButton("Remove", onClick = { pendingRemove = s })
                             }
                         }

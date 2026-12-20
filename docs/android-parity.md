@@ -43,4 +43,9 @@ What's usable and what was deferred: `docs/android-roadmap.md`.
   Continue Watching is the first row under the hero, one press down.
 - **Favorites section.** On Apple the sidebar's Favorites is the guide filtered to favourite channels. On TV it's a page
   of rows (favourite channels with what's on, then movies, then TV shows), so favourite titles have a home in the
-  drawer too. The channel guide filtered to favourites is still in Live TV → Favorites.
+  top navigation too. The channel guide filtered to favourites is still in Live TV → Favorites.
+- **Marquee TV design system.** The TV app follows `docs/design-system/README.md` and `tokens.json` (`AUDIT.md` D1–D6):
+  a centred top tab bar (Search icon, Home, Live TV, Movies, TV shows, Favorites in one pill; Settings icon beside it)
+  replaces the sidebar; headings, tabs and buttons use sentence case ("Continue watching", "TV shows", "Add playlist");
+  poster card captions fade in only while focused; focus uses lift, shadow and a sheen rather than a white border; and
+  the accent colour is `#4cc2ff` (sky blue).
