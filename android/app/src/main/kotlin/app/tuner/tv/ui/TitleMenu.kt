@@ -24,8 +24,8 @@ fun TitleMenu(ref: TitleRef, onOpen: (TitleRef) -> Unit, onDismiss: () -> Unit) 
     LaunchedEffect(ref.id) { favorite = app.library.isVodFavorite(ref.id) }
     val isFavorite = favorite ?: return
     ItemMenu(ref.title, listOf(
-        MenuAction(if (ref.isSeries) "Go to Show" else "Go to Movie") { onOpen(ref) },
-        MenuAction(if (isFavorite) "Remove from Favorites" else "Add to Favorites") {
+        MenuAction(if (ref.isSeries) "Go to show" else "Go to movie") { onOpen(ref) },
+        MenuAction(if (isFavorite) "Remove from favorites" else "Add to favorites") {
             app.scope.launch { app.library.setVodFavorite(ref.id, ref.isSeries, !isFavorite) }
         },
     ), onDismiss)
