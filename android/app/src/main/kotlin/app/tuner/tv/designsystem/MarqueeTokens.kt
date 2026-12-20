@@ -83,6 +83,8 @@ class MarqueeMotion(val reduced: Boolean) {
         const val PRESS_MS = 90
         /** How long each hero title stays (components/Hero/README.md). */
         const val HERO_ADVANCE_MS = 8000L
+        /** This app's own: one hero title dissolving into the next. */
+        const val HERO_FADE_MS = 700
         val FocusEasing = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)
     }
 }

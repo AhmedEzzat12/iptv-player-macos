@@ -5,7 +5,7 @@ Running checklist for the plan in `AUDIT.md` (approved 2026-12-20 with D1–D6 a
 - [x] Phase 0: design system files
 - [x] Phase 1: audit
 - [x] Phase 2: theme foundation and token test
-- [ ] Phase 3: components and previews
+- [x] Phase 3: components and previews
 - [ ] Phase 4: screens
   - [ ] 1 Dialogs and menus
   - [ ] 2 Favorites
