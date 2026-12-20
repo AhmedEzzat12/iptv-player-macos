@@ -1,76 +1,31 @@
 package app.tuner.tv.ui.browse
 
-import app.tuner.tv.ui.PillButton
-import app.tuner.tv.ui.forLines
-import app.tuner.tv.ui.rememberNoFade
-import app.tuner.tv.ui.TitleMenu
-import app.tuner.tv.ui.TitleRef
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import app.tuner.tv.ui.rememberScreenState
-import app.tuner.tv.ui.artworkLayer
-import app.tuner.tv.ui.BackdropImage
-import app.tuner.tv.ui.Eyebrow
-import app.tuner.tv.ui.ProgressLine
-import app.tuner.tv.ui.SectionHeader
-import app.tuner.tv.ui.TunerColors
-import app.tuner.tv.ui.SideListRow
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
-import app.tuner.tv.ui.rememberedFocus
-import app.tuner.core.metadata.VODRating
-import app.tuner.tv.ui.KeepInView
 import androidx.activity.compose.BackHandler
-import app.tuner.tv.ui.RenameDialog
-import app.tuner.tv.ui.MenuAction
-import app.tuner.tv.ui.ItemMenu
-import app.tuner.tv.ui.FocusBleed
-import app.tuner.tv.ui.bleedStart
-import app.tuner.tv.ui.PageTitle
-import androidx.compose.foundation.background
-import androidx.compose.ui.focus.focusProperties
-import androidx.tv.material3.Surface
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.text.style.TextOverflow
-import app.tuner.tv.ui.PageStart
-import app.tuner.core.models.VODDetails
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,35 +35,59 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.FilterChip
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.tuner.core.metadata.MediaMetadata
+import app.tuner.core.metadata.VODRating
 import app.tuner.core.models.Category
 import app.tuner.core.models.CategoryKind
 import app.tuner.core.models.Episode
-import app.tuner.core.models.Movie
 import app.tuner.core.models.MediaKind
+import app.tuner.core.models.Movie
 import app.tuner.core.models.Series
 import app.tuner.core.models.SmartContinueWatching
+import app.tuner.core.models.VODDetails
 import app.tuner.core.models.WatchProgress
 import app.tuner.data.Change
 import app.tuner.tv.app
-import app.tuner.tv.ui.PlaybackItem
+import app.tuner.tv.designsystem.HeroText
+import app.tuner.tv.designsystem.MarqueeButton
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeHeading
+import app.tuner.tv.designsystem.MarqueeHero
+import app.tuner.tv.designsystem.MarqueeIconButton
+import app.tuner.tv.designsystem.MarqueeLandscapeCard
+import app.tuner.tv.designsystem.MarqueeProgress
+import app.tuner.tv.designsystem.MarqueeShelf
+import app.tuner.tv.designsystem.MarqueeShelves
+import app.tuner.tv.designsystem.MarqueeSizes
+import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.pinnedToTop
+import app.tuner.tv.designsystem.timeLeft
+import app.tuner.tv.ui.FocusBleed
+import app.tuner.tv.ui.ItemMenu
+import app.tuner.tv.ui.MenuAction
+import app.tuner.tv.ui.PageTitle
 import app.tuner.tv.ui.Placeholder
+import app.tuner.tv.ui.PlaybackItem
 import app.tuner.tv.ui.PosterCard
-import app.tuner.tv.ui.WideCard
+import app.tuner.tv.ui.RenameDialog
+import app.tuner.tv.ui.SideListRow
+import app.tuner.tv.ui.TitleMenu
+import app.tuner.tv.ui.TitleRef
+import app.tuner.tv.ui.bleedStart
 import app.tuner.tv.ui.initialFocus
-import androidx.compose.foundation.focusGroup
-import coil3.compose.AsyncImage
+import app.tuner.tv.ui.rememberScreenState
+import app.tuner.tv.ui.rememberedFocus
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Movies or TV Shows: category chips and a poster grid, paged 120 at a time. */
@@ -238,80 +217,26 @@ fun VodGridScreen(kind: CategoryKind, onOpen: (String) -> Unit) {
 private const val FAVORITES = "__favorites"
 
 /**
- * Movie and show pages, like the Apple TV app's: the artwork fills the screen behind the page (under the rail too),
- * the title, details and buttons sit low on its left over a fade, and what follows (seasons and episodes, cast) peeks
- * in at the bottom. The old 380 dp boxed backdrop took most of a 540 dp-tall TV screen: the season chips sat on its
- * bottom edge and the episodes started off screen. Scrolling down dims the artwork; focus back in the top block
- * scrolls back to the top so the title shows again.
+ * Movie and show pages: the hero block with the page's title, then what follows (seasons and episodes, credits), which
+ * peeks in at the bottom. Focus back in the hero scrolls back to the top.
  */
 @Composable
-private fun DetailPage(backdrop: String?, poster: String?, list: LazyListState = rememberLazyListState(), hero: @Composable ColumnScope.() -> Unit, more: LazyListScope.() -> Unit) {
-    val scope = rememberCoroutineScope()
-    val scrolled by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 40 } }
-    val dim by animateFloatAsState(if (scrolled) 0.7f else 0f, label = "dim")
-    val background = MaterialTheme.colorScheme.background
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val screen = maxHeight
-        // The artwork and its fades render once into a cached layer (see `artworkLayer`); scrolling down fades the
-        // layer over the page background rather than drawing another full-screen dimming fill.
-        Box(Modifier.artworkLayer(alpha = 1f - dim)) {
-            if (backdrop != null) BackdropImage(backdrop)
-            // A fade from the left (the text and the rail stay readable) and one into the page at the bottom.
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to background.copy(alpha = 0.97f), 0.42f to background.copy(alpha = 0.7f), 0.75f to Color.Transparent)))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.95f to background)))
-            // Only a poster (no wide artwork): shown whole on the right, over the fades; stretched across the screen it
-            // was a blurry crop.
-            if (backdrop == null && poster != null) AsyncImage(rememberNoFade(poster), null,
-                Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 64.dp).height(screen * 0.62f).aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop)
-        }
-        // Scroll only when the focused control would be off screen, and then far enough to show the titles under an
-        // episode card too (the card alone came into view with its title cut off by the screen's edge).
-        val below = with(LocalDensity.current) { 64.dp.toPx() }
-        val spec = remember(below) { object : androidx.compose.foundation.gestures.BringIntoViewSpec {
-            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
-                if (offset + size > containerSize && offset >= 0f) minOf(offset, offset + size + below - containerSize)
-                else KeepInView.calculateScrollDistance(offset, size, containerSize)
-        } }
-        @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) {
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(start = PageStart, end = 48.dp, bottom = 48.dp)) {
-                item {
-                    Column(
-                        Modifier.fillMaxWidth().height(screen * 0.74f).padding(bottom = 22.dp)
-                            .onFocusChanged { if (it.hasFocus && list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset > 0) scope.launch { list.animateScrollToItem(0) } },
-                        verticalArrangement = Arrangement.Bottom, content = hero,
-                    )
-                }
-                more()
-            }
-        }
+private fun DetailPage(key: String, backdrop: String?, poster: String?, hero: @Composable ColumnScope.() -> Unit, more: LazyListScope.() -> Unit) {
+    MarqueeShelves(top = 0.dp) {
+        item(key = "hero") { MarqueeHero(key, backdrop, poster, Modifier.pinnedToTop(0.dp).padding(bottom = MarqueeDimens.space5), content = hero) }
+        more()
     }
 }
 
-/** The title block: the kind, the show's logo (online metadata) or its name, the details line and the plot. */
 @Composable
-private fun HeroTitle(eyebrow: String, title: String, meta: MediaMetadata?, details: String, plot: String?) {
-    Text(eyebrow.uppercase(), style = Eyebrow, color = TunerColors.secondary)
-    Spacer(Modifier.height(10.dp))
-    val logo = meta?.logoURL
-    if (logo != null) AsyncImage(rememberNoFade(logo), title, Modifier.height(110.dp).widthIn(max = 420.dp), contentScale = ContentScale.Fit, alignment = Alignment.BottomStart)
-    else Text(title, Modifier.widthIn(max = 680.dp), style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    if (details.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text(details, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyLarge) }
-    plot?.takeIf { it.isNotBlank() }?.let {
-        Spacer(Modifier.height(10.dp))
-        Text(it.forLines(320), Modifier.widthIn(max = 600.dp), maxLines = 3, overflow = TextOverflow.Ellipsis, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
-    }
-    Spacer(Modifier.height(22.dp))
-}
+private fun DetailText(kind: String, title: String, meta: MediaMetadata?, details: String, plot: String?) =
+    HeroText(kind, title, meta?.logoURL, details, plot, MarqueeTheme.type.title1, MarqueeSizes.detailTextWidth, synopsisLines = 3)
 
-/** Cast and director under the title, as the Apple TV app's "Cast & Crew" (names only: providers send no photos). */
-private fun LazyListScope.castAndCrew(cast: String?, director: String?) {
+/** Cast and director (names only: providers send no photos). One line each, so a movie's fit on the screen with its hero. */
+private fun LazyListScope.credits(cast: String?, director: String?) {
     if (cast.isNullOrBlank() && director.isNullOrBlank()) return
-    item {
-        Column(Modifier.padding(top = 18.dp).widthIn(max = 820.dp)) {
-            SectionHeader("Cast & Crew")
-            Spacer(Modifier.height(10.dp))
+    item(key = "credits") {
+        Column(Modifier.padding(horizontal = MarqueeDimens.safeX), Arrangement.spacedBy(MarqueeDimens.space1)) {
             if (!cast.isNullOrBlank()) Credit("Starring", cast)
             if (!director.isNullOrBlank()) Credit("Director", director)
         }
@@ -320,9 +245,10 @@ private fun LazyListScope.castAndCrew(cast: String?, director: String?) {
 
 @Composable
 private fun Credit(role: String, names: String) {
-    Row(Modifier.padding(bottom = 6.dp)) {
-        Text(role, Modifier.width(96.dp), style = MaterialTheme.typography.bodyMedium, color = TunerColors.tertiary)
-        Text(names.forLines(260), style = MaterialTheme.typography.bodyMedium, color = TunerColors.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row {
+        Text(role, Modifier.width(MarqueeSizes.creditRole), MarqueeTheme.colors.inkSubtle, style = MarqueeTheme.type.callout)
+        // Cut to about what the line shows: laying out a whole provider cast list cost 2–3 ms on the TV.
+        Text(names.take(160), color = MarqueeTheme.colors.inkMuted, style = MarqueeTheme.type.callout, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -348,25 +274,24 @@ fun MovieDetailScreen(id: String, onPlay: (PlaybackItem) -> Unit) {
     // Nothing drawn until the library answers (a frame or two): a "Loading…" placeholder flashed on every open.
     val m = movie ?: return
     val details = listOfNotNull(m.year ?: meta?.year, m.durationSeconds?.takeIf { it > 0 }?.let { "${(it / 60).coerceAtLeast(1)} min" } ?: meta?.runtimeMinutes?.let { "$it min" },
-        VODRating.of(m.rating, meta)?.text, m.genre ?: meta?.genres?.joinToString(", ")).joinToString("  ·  ")
-    DetailPage(meta?.backdropURL ?: m.backdropURL, m.posterURL ?: meta?.posterURL, hero = {
-        HeroTitle("Movie", m.name, meta, details, meta?.overview ?: m.plot)
+        VODRating.of(m.rating, meta)?.text, m.genre ?: meta?.genres?.joinToString(", ")).joinToString(" · ")
+    DetailPage(m.id, meta?.backdropURL ?: m.backdropURL, m.posterURL ?: meta?.posterURL, hero = {
+        DetailText("Movie", m.name, meta, details, meta?.overview ?: m.plot)
         val p = progress
         val resumable = p != null && !p.completed && p.position > 10
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            PillButton(if (resumable) "Resume" else "Play", icon = Icons.Filled.PlayArrow,
-                onClick = { onPlay(PlaybackItem.MovieItem(m, if (resumable) p!!.position else null)) }, modifier = Modifier.initialFocus(m.id))
-            if (resumable) PillButton("Play from Beginning", icon = Icons.Filled.Replay, onClick = { onPlay(PlaybackItem.MovieItem(m, null)) })
+        Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4), verticalAlignment = Alignment.CenterVertically) {
+            MarqueeButton(if (resumable) "Resume" else "Play", icon = Icons.Rounded.PlayArrow,
+                onClick = { onPlay(PlaybackItem.MovieItem(m, if (resumable) p!!.position else null)) }, modifier = Modifier.rememberedFocus("play").initialFocus(m.id))
+            if (resumable) MarqueeButton("Play from start", icon = Icons.Rounded.Replay, onClick = { onPlay(PlaybackItem.MovieItem(m, null)) }, modifier = Modifier.rememberedFocus("restart"))
             FavoriteButton(favorite) { val on = !favorite; favorite = on; app.scope.launch { app.library.setVodFavorite(m.id, isSeries = false, favorite = on) } }
-            // How far in, as the Apple TV app shows it beside Resume.
-            if (resumable && p!!.duration > 0) Column(Modifier.width(120.dp).padding(start = 6.dp)) {
-                ProgressLine(p.fraction)
-                Spacer(Modifier.height(6.dp))
-                Text("${minutes(p.duration - p.position)} left", style = MaterialTheme.typography.bodySmall, color = TunerColors.secondary)
+            // How far in, beside Resume.
+            if (resumable && p!!.duration > 0) Column(Modifier.width(MarqueeSizes.resumeBar), Arrangement.spacedBy(MarqueeDimens.space2)) {
+                MarqueeProgress(p.fraction.toFloat())
+                Text(timeLeft(p.duration - p.position), style = MarqueeTheme.type.caption)
             }
         }
     }) {
-        castAndCrew(m.cast, m.director)
+        credits(m.cast, m.director)
     }
 }
 
@@ -401,14 +326,13 @@ fun SeriesDetailScreen(id: String, onPlay: (PlaybackItem) -> Unit) {
     val upNext = (next as? SmartContinueWatching.Entry.NextEpisode)?.episode?.let { e -> episodes.firstOrNull { it.id == e.id } }
     val shown = season ?: resume?.first?.season ?: upNext?.season ?: seasons.firstOrNull()
     val details = listOfNotNull(s.year ?: meta?.year, VODRating.of(s.rating, meta)?.text,
-        s.genre ?: meta?.genres?.joinToString(", "), if (seasons.isNotEmpty()) seasons.count { it > 0 }.let { n -> if (n == 1) "1 season" else "$n seasons" } else null).joinToString("  ·  ")
+        s.genre ?: meta?.genres?.joinToString(", "), if (seasons.isNotEmpty()) seasons.count { it > 0 }.let { n -> if (n == 1) "1 season" else "$n seasons" } else null).joinToString(" · ")
 
-    val page = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // The episode whose long-press menu is open.
     var episodeMenu by remember { mutableStateOf<Episode?>(null) }
-    DetailPage(meta?.backdropURL ?: s.backdropURL, s.coverURL ?: meta?.posterURL, page, hero = {
-        HeroTitle("TV Show", s.name, meta, details, meta?.overview ?: s.plot)
+    DetailPage(s.id, meta?.backdropURL ?: s.backdropURL, s.coverURL ?: meta?.posterURL, hero = {
+        DetailText("TV show", s.name, meta, details, meta?.overview ?: s.plot)
         if (episodes.isNotEmpty()) {
             val primary = resume ?: upNext?.let { it to null } ?: (episodes.first { it.season == seasons.first() } to null)
             val label = when {
@@ -416,54 +340,39 @@ fun SeriesDetailScreen(id: String, onPlay: (PlaybackItem) -> Unit) {
                 upNext != null -> "Play S${upNext.season}, E${upNext.number}"
                 else -> "Play S${primary.first.season}, E${primary.first.number}"
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.focusGroup()) {
-                PillButton(label, icon = Icons.Filled.PlayArrow, onClick = { onPlay(PlaybackItem.EpisodeItem(primary.first, s, episodes, primary.second)) },
-                    modifier = Modifier.initialFocus(s.id))
+            Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4), modifier = Modifier.focusGroup()) {
+                MarqueeButton(label, icon = Icons.Rounded.PlayArrow, onClick = { onPlay(PlaybackItem.EpisodeItem(primary.first, s, episodes, primary.second)) },
+                    modifier = Modifier.rememberedFocus("play").initialFocus(s.id))
                 if (resume != null) {
-                    PillButton("Play from Beginning", icon = Icons.Filled.Replay, onClick = { onPlay(PlaybackItem.EpisodeItem(resume.first, s, episodes, null)) })
+                    MarqueeButton("Play from start", icon = Icons.Rounded.Replay, onClick = { onPlay(PlaybackItem.EpisodeItem(resume.first, s, episodes, null)) }, modifier = Modifier.rememberedFocus("restart"))
                 }
                 FavoriteButton(favorite) { val on = !favorite; favorite = on; app.scope.launch { app.library.setVodFavorite(s.id, isSeries = true, favorite = on) } }
             }
         } else {
-            Text("Loading episodes…", color = TunerColors.secondary)
+            Text("Loading episodes…", style = MarqueeTheme.type.body)
         }
     }) {
         val list = episodes.filter { it.season == shown }
-        if (seasons.size > 1) item {
-            // Room around the pills: a focused pill grows, and would otherwise overlap what's above and below.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LazyRow(Modifier.weight(1f).bleedStart(), horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 8.dp, horizontal = FocusBleed)) {
-                    items(seasons) { n -> PillButton(if (n == 0) "Specials" else "Season $n", onClick = { season = n }, selected = n == shown) }
-                }
-                Text(if (list.size == 1) "1 episode" else "${list.size} episodes", style = MaterialTheme.typography.bodySmall, color = TunerColors.tertiary)
-            }
-        } else if (episodes.isNotEmpty()) item {
-            SectionHeader("Episodes", Modifier.padding(top = 8.dp), note = if (list.size == 1) "1 episode" else "${list.size} episodes")
-        }
-        item {
-            // The episodes row: show all of it, titles and descriptions under the cards included. After the focused
-            // card's own bring-into-view scroll, which would otherwise cancel this one.
-            if (list.isNotEmpty()) LazyRow(Modifier.bleedStart().onFocusChanged { if (it.hasFocus) scope.launch { delay(250); page.animateScrollToItem(1) } },
-                horizontalArrangement = Arrangement.spacedBy(22.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 16.dp, start = FocusBleed, end = 48.dp)) {
-                items(list, key = { it.id }) { e ->
+        // Seasons and their episodes are one block: focus in either brings both into view.
+        if (list.isNotEmpty()) item(key = "episodes") {
+            Column(Modifier.pinnedToTop()) {
+                val count = if (list.size == 1) "1 episode" else "${list.size} episodes"
+                if (seasons.size > 1) MarqueeShelf(null, seasons, { "$it" }, gutter = MarqueeDimens.space4, memoryKey = "season") { n ->
+                    MarqueeButton(if (n == 0) "Specials" else "Season $n", onClick = { season = n }, selected = n == shown)
+                } else MarqueeHeading("Episodes", Modifier.padding(start = MarqueeDimens.safeX, bottom = MarqueeDimens.space6), count)
+                MarqueeShelf(null, list, { it.id }, memoryKey = "episode") { e ->
                     val p = progress[e.id]
-                    val still = e.imageURL ?: meta?.episode(e.season, e.number)?.stillURL
-                    val badge = when {
-                        e.id == upNext?.id -> "UP NEXT"
-                        p?.completed == true -> "WATCHED"
-                        else -> null
-                    }
-                    Box(Modifier.rememberedFocus("episode/${e.id}")) { WideCard("${e.number}. ${e.title}", listOfNotNull(e.durationSeconds?.takeIf { it > 0 }?.let { "${(it / 60).coerceAtLeast(1)} min" }, e.airDate?.take(10)).joinToString("  ·  ").ifEmpty { null },
-                        still, width = 260, progress = p?.takeIf { !it.completed && it.position > 10 }?.fraction, badge = badge,
-                        detail = (e.plot?.takeIf { it.isNotBlank() } ?: meta?.episode(e.season, e.number)?.overview)?.forLines(200),
-                        onLongClick = { episodeMenu = e }) {
-                        val start = p?.takeIf { !it.completed && it.position > 10 }?.position
-                        onPlay(PlaybackItem.EpisodeItem(e, s, episodes, start))
-                    } }
+                    val watching = p?.takeIf { !it.completed && it.position > 10 }
+                    val minutes = e.durationSeconds?.takeIf { it > 0 }?.let { "${(it / 60).coerceAtLeast(1)} min" }
+                    MarqueeLandscapeCard("${e.number}. ${e.title}",
+                        listOfNotNull(if (p?.completed == true) "Watched" else if (watching != null && watching.duration > 0) timeLeft(watching.duration - watching.position) else minutes, e.airDate?.take(10)?.ifEmpty { null }).joinToString(" · "),
+                        e.imageURL ?: meta?.episode(e.season, e.number)?.stillURL, progress = watching?.fraction?.toFloat(), badge = if (e.id == upNext?.id) "Up next" else null,
+                        detail = (e.plot?.takeIf { it.isNotBlank() } ?: meta?.episode(e.season, e.number)?.overview)?.take(200),
+                        onLongClick = { episodeMenu = e }) { onPlay(PlaybackItem.EpisodeItem(e, s, episodes, watching?.position)) }
                 }
             }
         }
-        castAndCrew(s.cast, s.director)
+        credits(s.cast, s.director)
     }
     episodeMenu?.let { e ->
         val p = progress[e.id]
@@ -475,8 +384,8 @@ fun SeriesDetailScreen(id: String, onPlay: (PlaybackItem) -> Unit) {
             position = 0.0, duration = (e.durationSeconds ?: 0).toDouble())
         ItemMenu("S${e.season}, E${e.number} · ${e.title}", listOfNotNull(
             MenuAction(if (inProgress) "Resume" else "Play") { onPlay(PlaybackItem.EpisodeItem(e, s, episodes, if (inProgress) p!!.position else null)) },
-            if (inProgress) MenuAction("Play from Beginning") { onPlay(PlaybackItem.EpisodeItem(e, s, episodes, null)) } else null,
-            MenuAction(if (watched) "Mark as Unwatched" else "Mark as Watched") { scope.launch { app.library.markWatched(record, watched = !watched) } },
+            if (inProgress) MenuAction("Play from start") { onPlay(PlaybackItem.EpisodeItem(e, s, episodes, null)) } else null,
+            MenuAction(if (watched) "Mark as unwatched" else "Mark as watched") { scope.launch { app.library.markWatched(record, watched = !watched) } },
         )) { episodeMenu = null }
     }
 }
@@ -501,11 +410,6 @@ private const val QUICK_LOOKUP_MS = 300L
 /** The heart beside Play on movie and show pages (MovieDetailView's favourite button): filled when it's a favourite. */
 @Composable
 private fun FavoriteButton(favorite: Boolean, onToggle: () -> Unit) {
-    app.tuner.tv.ui.RoundButton(if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-        if (favorite) "Remove from Favorites" else "Add to Favorites", onClick = onToggle)
-}
-
-private fun minutes(seconds: Double): String {
-    val s = seconds.toLong()
-    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+    MarqueeIconButton(if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (favorite) "Remove from favorites" else "Add to favorites",
+        onClick = onToggle, modifier = Modifier.rememberedFocus("favorite"))
 }
