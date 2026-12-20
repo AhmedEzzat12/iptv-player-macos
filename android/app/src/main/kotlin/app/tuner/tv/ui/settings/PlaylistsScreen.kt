@@ -1,7 +1,20 @@
 package app.tuner.tv.ui.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import app.tuner.tv.designsystem.MarqueeButton
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeListRow
+import app.tuner.tv.designsystem.MarqueeNotice
+import app.tuner.tv.designsystem.MarqueePageTitle
+import app.tuner.tv.designsystem.MarqueePanel
+import app.tuner.tv.designsystem.MarqueeSizes
+import app.tuner.tv.designsystem.MarqueeTheme
 import app.tuner.tv.ui.ConfirmDialog
+import app.tuner.tv.ui.FocusBleed
 import app.tuner.tv.ui.PillButton
+import app.tuner.tv.ui.bleedStart
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -83,12 +96,11 @@ import java.text.DateFormat
 import java.util.Date
 
 /** Settings' panes, in the order of the list on the left. */
-private enum class SettingsPane(val title: String) { PLAYLISTS("Playlists"), PLAYBACK("Playback"), GUIDE("Guide & Library"), HIDDEN("Hidden"), ABOUT("About") }
+private enum class SettingsPane(val title: String) { PLAYLISTS("Playlists"), PLAYBACK("Playback"), GUIDE("Guide & library"), HIDDEN("Hidden"), ABOUT("About") }
 
 /**
  * Settings, as on the Apple TV: the panes in a list on the left, the chosen pane on the right (Appendix D → Settings).
- * Moving through the list shows each pane; Right goes into it and Left comes back. It was one long list of oversized
- * rows whose focused row grew past the screen's edge.
+ * Moving through the list shows each pane; Right goes into it, Left or Back comes back.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -110,85 +122,100 @@ fun PlaylistsScreen(onAdd: () -> Unit, onEdit: (String) -> Unit) {
         hiddenCategories = app.library.hiddenCategories()
     }
     val paneFocus = remember { SettingsPane.entries.associateWith { androidx.compose.ui.focus.FocusRequester() } }
+    var contentHasFocus by remember { mutableStateOf(false) }
+    BackHandler(enabled = contentHasFocus) { runCatching { paneFocus.getValue(pane).requestFocus() } }
+    val c = MarqueeTheme.colors
 
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(250.dp).fillMaxHeight()) {
-            PageTitle("Settings")
-            Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space8)) {
+        Column(Modifier.width(MarqueeSizes.sideList).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+            MarqueePageTitle("Settings")
             // Entering the list lands on the open pane, not on whichever row is level with the focused setting.
-            Column(Modifier.focusProperties { enter = { paneFocus.getValue(pane) } }.focusGroup(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.focusProperties { enter = { paneFocus.getValue(pane) } }.focusGroup(), verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1)) {
                 SettingsPane.entries.forEach { p ->
-                    SideListRow(p.title, p == pane, Modifier.focusRequester(paneFocus.getValue(p)).initialFocus(enabled = p == SettingsPane.PLAYLISTS)
-                        .onFocusChanged { if (it.isFocused) pane = p }) { pane = p }
+                    MarqueeListRow(p.title, onClick = { pane = p },
+                        modifier = Modifier.focusRequester(paneFocus.getValue(p)).initialFocus(enabled = p == SettingsPane.PLAYLISTS)
+                            .onFocusChanged { if (it.isFocused) pane = p },
+                        selected = p == pane)
                 }
             }
         }
-        Spacer(Modifier.width(32.dp))
-        LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(top = 58.dp, bottom = 48.dp, end = 8.dp)) {
+        LazyColumn(
+            Modifier.width(MarqueeSizes.listWidth).fillMaxHeight().bleedStart().onFocusChanged { contentHasFocus = it.hasFocus },
+            verticalArrangement = Arrangement.spacedBy(if (pane == SettingsPane.PLAYLISTS) MarqueeDimens.space4 else MarqueeDimens.space1),
+            contentPadding = PaddingValues(start = FocusBleed, top = MarqueeDimens.space12, bottom = MarqueeDimens.space12, end = MarqueeDimens.space2),
+        ) {
             when (pane) {
                 SettingsPane.PLAYLISTS -> {
-                    item { PillButton("Add a Playlist", icon = androidx.compose.material.icons.Icons.Filled.Add, onClick = onAdd) }
-                    item { Spacer(Modifier.height(6.dp)) }
+                    item { MarqueeButton("Add playlist", icon = Icons.Rounded.Add, onClick = onAdd) }
                     if (sources.isEmpty()) item { PaneNote("No playlists yet. Add one from your phone, or type it in.") }
                     items(sources, key = { it.id }) { s ->
-                        Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(18.dp)).padding(22.dp)) {
-                            Text(s.kind.displayName.uppercase() + "  ·  " + host(s.url), style = Eyebrow, color = TunerColors.secondary)
-                            Spacer(Modifier.height(6.dp))
-                            Text(s.name, style = MaterialTheme.typography.titleLarge)
-                            Spacer(Modifier.height(4.dp))
+                        MarqueePanel(Modifier.fillMaxWidth()) {
+                            Text("${s.kind.displayName} · ${host(s.url)}".uppercase(), style = MarqueeTheme.type.overline, color = c.inkMuted)
+                            Text(s.name, style = MarqueeTheme.type.title3)
                             val counts = "${s.channelCount} channels · ${s.movieCount} movies · ${s.seriesCount} shows"
                             val synced = s.lastSyncedAt?.let { " · updated " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.toEpochMilli())) } ?: ""
-                            Text(counts + synced, color = TunerColors.secondary, style = MaterialTheme.typography.bodyMedium)
-                            s.expiresAt?.let { Text("Expires " + DateFormat.getDateInstance().format(Date(it.toEpochMilli())), color = TunerColors.secondary, style = MaterialTheme.typography.bodyMedium) }
-                            if (progress?.sourceId == s.id && progress?.done == false) Text(progress!!.step, color = TunerColors.accent, style = MaterialTheme.typography.bodyMedium)
-                            if (s.needsPassword) Text("Password needed: add the playlist again", color = Color(0xFFFFB74D), style = MaterialTheme.typography.bodyMedium)
-                            s.lastError?.let { Text(it, color = Color(0xFFFF6E6E), maxLines = 3, style = MaterialTheme.typography.bodyMedium) }
-                            Spacer(Modifier.height(14.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                PillButton("Refresh", onClick = { scope.launch { app.sync.sync(s.id); revision++ } }) // sync runs off the main thread
-                                PillButton("Edit", onClick = { onEdit(s.id) })
-                                PillButton("Remove", onClick = { pendingRemove = s })
+                            Text(counts + synced, color = c.inkMuted, style = MarqueeTheme.type.body)
+                            s.expiresAt?.let { Text("Expires " + DateFormat.getDateInstance().format(Date(it.toEpochMilli())), color = c.inkMuted, style = MarqueeTheme.type.body) }
+                            if (progress?.sourceId == s.id && progress?.done == false) Text(progress!!.step, color = c.accent, style = MarqueeTheme.type.body)
+                            if (s.needsPassword) MarqueeNotice("Password needed: add the playlist again")
+                            s.lastError?.let { MarqueeNotice(it) }
+                            Spacer(Modifier.height(MarqueeDimens.space2))
+                            Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space3)) {
+                                MarqueeButton("Refresh", onClick = { scope.launch { app.sync.sync(s.id); revision++ } }) // sync runs off the main thread
+                                MarqueeButton("Edit", onClick = { onEdit(s.id) })
+                                MarqueeButton("Remove", onClick = { pendingRemove = s })
                             }
                         }
                     }
                 }
                 SettingsPane.PLAYBACK -> {
                     item {
-                        OptionRow("Live stream format", if (prefs.liveFormat == "hls") "HLS" else "Automatic (TS, then HLS)",
-                            "Xtream live channels. Try HLS if channels stutter or won't start.") {
-                            prefs.liveFormat = if (prefs.liveFormat == "hls") "ts" else "hls"
-                        }
+                        MarqueeListRow("Live stream format",
+                            onClick = { prefs.liveFormat = if (prefs.liveFormat == "hls") "ts" else "hls" },
+                            detail = "Xtream live channels. Try HLS if channels stutter or won't start.",
+                            value = if (prefs.liveFormat == "hls") "HLS" else "Automatic")
                     }
                     item {
-                        OptionRow("Automatic failover", onOff(prefs.autoFailover), "When a live stream stops, try the channel in your other playlists.") {
-                            prefs.autoFailover = !prefs.autoFailover
-                        }
-                    }
-                    item { OptionRow("Resume where you left off", onOff(prefs.resumePlayback)) { prefs.resumePlayback = !prefs.resumePlayback } }
-                    item { OptionRow("Play the next episode automatically", onOff(prefs.autoplayNextEpisode)) { prefs.autoplayNextEpisode = !prefs.autoplayNextEpisode } }
-                    item {
-                        OptionRow("“Up Next” countdown", if (prefs.upNextCountdown == 0) "Off" else "${prefs.upNextCountdown} seconds") {
-                            prefs.upNextCountdown = cycle(listOf(0, 5, 10, 15, 20, 30), prefs.upNextCountdown)
-                        }
+                        MarqueeListRow("Automatic failover",
+                            onClick = { prefs.autoFailover = !prefs.autoFailover },
+                            detail = "When a live stream stops, try the channel in your other playlists.",
+                            checked = prefs.autoFailover)
                     }
                     item {
-                        OptionRow("Skip intro and credits", when (prefs.skipSegments) {
-                            SkipMode.BUTTON -> "Show a button"; SkipMode.AUTOMATIC -> "Skip automatically"; SkipMode.OFF -> "Off"
-                        }, "Timings come from public intro databases, when they know the title.") {
-                            prefs.skipSegmentsRaw = cycle(SkipMode.entries.map { it.raw }, prefs.skipSegmentsRaw)
-                        }
+                        MarqueeListRow("Resume where you left off",
+                            onClick = { prefs.resumePlayback = !prefs.resumePlayback },
+                            checked = prefs.resumePlayback)
+                    }
+                    item {
+                        MarqueeListRow("Play next episode automatically",
+                            onClick = { prefs.autoplayNextEpisode = !prefs.autoplayNextEpisode },
+                            checked = prefs.autoplayNextEpisode)
+                    }
+                    item {
+                        MarqueeListRow("“Up next” countdown",
+                            onClick = { prefs.upNextCountdown = cycle(listOf(0, 5, 10, 15, 20, 30), prefs.upNextCountdown) },
+                            value = if (prefs.upNextCountdown == 0) "Off" else "${prefs.upNextCountdown} seconds")
+                    }
+                    item {
+                        MarqueeListRow("Skip intro and credits",
+                            onClick = { prefs.skipSegmentsRaw = cycle(SkipMode.entries.map { it.raw }, prefs.skipSegmentsRaw) },
+                            detail = "Timings come from public intro databases, when they know the title.",
+                            value = when (prefs.skipSegments) {
+                                SkipMode.BUTTON -> "Show a button"; SkipMode.AUTOMATIC -> "Skip automatically"; SkipMode.OFF -> "Off"
+                            })
                     }
                 }
                 SettingsPane.GUIDE -> {
                     item {
-                        OptionRow("Refresh channels and guide", refreshTitle(prefs.liveRefreshHours), "Checked when the app starts.") {
-                            prefs.liveRefreshHours = cycle(listOf(0, 3, 6, 12, 24), prefs.liveRefreshHours)
-                        }
+                        MarqueeListRow("Refresh channels and guide",
+                            onClick = { prefs.liveRefreshHours = cycle(listOf(0, 3, 6, 12, 24), prefs.liveRefreshHours) },
+                            detail = "Checked when the app starts.",
+                            value = refreshTitle(prefs.liveRefreshHours))
                     }
                     item {
-                        OptionRow("Refresh movies and shows", refreshTitle(prefs.vodRefreshHours)) {
-                            prefs.vodRefreshHours = cycle(listOf(0, 12, 24, 48, 168), prefs.vodRefreshHours)
-                        }
+                        MarqueeListRow("Refresh movies and shows",
+                            onClick = { prefs.vodRefreshHours = cycle(listOf(0, 12, 24, 48, 168), prefs.vodRefreshHours) },
+                            value = refreshTitle(prefs.vodRefreshHours))
                     }
                 }
                 SettingsPane.HIDDEN -> {
@@ -196,24 +223,23 @@ fun PlaylistsScreen(onAdd: () -> Unit, onEdit: (String) -> Unit) {
                         item { PaneNote("Nothing is hidden. Hold OK on a channel or category to hide it.") }
                     }
                     items(hiddenCategories, key = { "cat" + it.first }) { (id, name, kind) ->
-                        val where = when (kind) { CategoryKind.LIVE -> "Live TV category"; CategoryKind.MOVIE -> "Movies category"; else -> "TV Shows category" }
-                        OptionRow(name, "Show", where) { scope.launch { app.library.setCategoryHidden(id, false) } }
+                        val where = when (kind) { CategoryKind.LIVE -> "Live TV category"; CategoryKind.MOVIE -> "Movies category"; else -> "TV shows category" }
+                        MarqueeListRow(name, onClick = { scope.launch { app.library.setCategoryHidden(id, false) } }, detail = where, value = "Show")
                     }
                     items(hiddenChannels, key = { "ch" + it.id }) { ch ->
-                        OptionRow(ch.displayName, "Show", "Channel") { scope.launch { app.library.setChannelHidden(ch.id, false) } }
+                        MarqueeListRow(ch.displayName, onClick = { scope.launch { app.library.setChannelHidden(ch.id, false) } }, detail = "Channel", value = "Show")
                     }
                 }
                 SettingsPane.ABOUT -> {
                     item {
                         val context = LocalContext.current
                         val info = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull() }
-                        Column(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(18.dp)).padding(22.dp)) {
-                            Text("Antenna", style = MaterialTheme.typography.headlineSmall)
-                            Spacer(Modifier.height(4.dp))
-                            Text("Version ${info?.versionName ?: "?"} (${info?.longVersionCode ?: 0})", color = TunerColors.secondary, style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.height(14.dp))
+                        MarqueePanel(Modifier.fillMaxWidth()) {
+                            Text("Antenna", style = MarqueeTheme.type.title2)
+                            Text("Version ${info?.versionName ?: "?"} (${info?.longVersionCode ?: 0})", color = c.inkMuted, style = MarqueeTheme.type.body)
+                            Spacer(Modifier.height(MarqueeDimens.space2))
                             Text("You're responsible for the playlists you add. Antenna doesn't provide any channels or content.",
-                                color = TunerColors.secondary, style = MaterialTheme.typography.bodyMedium)
+                                color = c.inkMuted, style = MarqueeTheme.type.body)
                         }
                     }
                 }
@@ -223,41 +249,15 @@ fun PlaylistsScreen(onAdd: () -> Unit, onEdit: (String) -> Unit) {
 
     pendingRemove?.let { s ->
         ConfirmDialog("Remove “${s.name}”?", "Its channels, movies, shows and guide are removed from Antenna. You can add it again at any time.",
-            "Remove Playlist", onConfirm = { scope.launch { app.library.deleteSource(s.id); revision++ } }) { pendingRemove = null }
+            "Remove playlist", onConfirm = { scope.launch { app.library.deleteSource(s.id); revision++ } }) { pendingRemove = null }
     }
 }
 
 @Composable
 private fun PaneNote(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = TunerColors.secondary, modifier = Modifier.padding(vertical = 8.dp))
+    Text(text, style = MarqueeTheme.type.body, color = MarqueeTheme.colors.inkMuted, modifier = Modifier.padding(vertical = MarqueeDimens.space2))
 }
 
-/**
- * A setting: OK moves to the next value. Compact, quiet until focused, then white; it doesn't grow, so it stays inside
- * the page (ListItem's focused row ran past the screen's edge).
- */
-@Composable
-private fun OptionRow(title: String, value: String, detail: String? = null, onClick: () -> Unit) {
-    androidx.tv.material3.Surface(
-        onClick = onClick, modifier = Modifier.fillMaxWidth().height(if (detail != null) 64.dp else 52.dp),
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
-        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.06f), contentColor = Color.White,
-            focusedContainerColor = Color.White, focusedContentColor = TunerColors.onFocus),
-        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
-    ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = androidx.tv.material3.LocalContentColor.current.copy(alpha = 0.6f))
-            }
-            Spacer(Modifier.width(16.dp))
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = androidx.tv.material3.LocalContentColor.current.copy(alpha = 0.7f))
-        }
-    }
-}
-
-private fun onOff(on: Boolean) = if (on) "On" else "Off"
 private fun <T> cycle(values: List<T>, current: T): T = values[(values.indexOf(current) + 1).mod(values.size)]
 private fun refreshTitle(hours: Int) = when {
     hours == 0 -> "Manually"
