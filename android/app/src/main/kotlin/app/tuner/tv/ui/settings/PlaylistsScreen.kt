@@ -1,54 +1,35 @@
 package app.tuner.tv.ui.settings
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import app.tuner.tv.designsystem.MarqueeButton
-import app.tuner.tv.designsystem.MarqueeDimens
-import app.tuner.tv.designsystem.MarqueeListRow
-import app.tuner.tv.designsystem.MarqueeNotice
-import app.tuner.tv.designsystem.MarqueePageTitle
-import app.tuner.tv.designsystem.MarqueePanel
-import app.tuner.tv.designsystem.MarqueeSizes
-import app.tuner.tv.designsystem.MarqueeTheme
-import app.tuner.tv.ui.ConfirmDialog
-import app.tuner.tv.ui.FocusBleed
-import app.tuner.tv.ui.PillButton
-import app.tuner.tv.ui.bleedStart
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.ime
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import app.tuner.core.models.Channel
-import app.tuner.core.models.CategoryKind
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.tv.material3.ListItem
-import app.tuner.core.skip.SkipMode
-import app.tuner.tv.ui.PageTitle
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,37 +41,57 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Button
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.tv.material3.Text
+import app.tuner.core.models.CategoryKind
+import app.tuner.core.models.Channel
 import app.tuner.core.models.Source
 import app.tuner.core.providers.XtreamURLs
+import app.tuner.core.skip.SkipMode
 import app.tuner.tv.app
+import app.tuner.tv.designsystem.MarqueeButton
+import app.tuner.tv.designsystem.MarqueeDarkColors
+import app.tuner.tv.designsystem.MarqueeDimens
+import app.tuner.tv.designsystem.MarqueeFieldBox
+import app.tuner.tv.designsystem.MarqueeListRow
+import app.tuner.tv.designsystem.MarqueeNotice
+import app.tuner.tv.designsystem.MarqueePageTitle
+import app.tuner.tv.designsystem.MarqueePanel
+import app.tuner.tv.designsystem.MarqueeShapes
+import app.tuner.tv.designsystem.MarqueeSizes
+import app.tuner.tv.designsystem.MarqueeSurface
+import app.tuner.tv.designsystem.MarqueeTheme
+import app.tuner.tv.designsystem.fieldText
+import app.tuner.tv.designsystem.marqueeControlColors
 import app.tuner.tv.share.PlaylistShareServer
-import app.tuner.tv.ui.TunerColors
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusProperties
-import app.tuner.tv.ui.Eyebrow
-import app.tuner.tv.ui.SideListRow
-import app.tuner.tv.ui.initialFocus
+import app.tuner.tv.ui.ConfirmDialog
+import app.tuner.tv.ui.FocusBleed
+import app.tuner.tv.ui.bleedStart
 import app.tuner.tv.ui.focusWhenReady
+import app.tuner.tv.ui.initialFocus
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -268,28 +269,35 @@ private fun refreshTitle(hours: Int) = when {
 private fun host(url: String) = runCatching { java.net.URI(url.trim()).host }.getOrNull() ?: "local file"
 
 /**
- * Add a playlist: a QR code for the phone (camera page or Antenna's Send to TV) next to "Type It In Instead".
+ * Add a playlist: a QR code for the phone (camera page or Antenna's Send to TV) next to "Type it in".
  * What arrives is shown for confirmation (name, type, host; never the password), then tested, saved and synced.
  */
 @Composable
 fun AddPlaylistScreen(onDone: () -> Unit) {
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
+    val c = MarqueeTheme.colors
     var received by remember { mutableStateOf<Source?>(null) }
     var typing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+    var statusError by remember { mutableStateOf(false) }
     val server = remember { PlaylistShareServer(app.scope) { received = it } }
     var url by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) {
         url = server.start()
         onDispose { server.stop() }
     }
+    BackHandler(enabled = typing && received == null) {
+        typing = false; status = null; statusError = false
+    }
 
     fun add(source: Source) {
         scope.launch {
+            statusError = false
             status = "Checking the playlist…"
             val error = app.sync.test(source)
             if (error != null) {
+                statusError = true
                 status = error
                 return@launch
             }
@@ -302,42 +310,43 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
 
     val pending = received
     when {
-        pending != null -> Column {
-            PageTitle("Add this playlist?")
-            Spacer(Modifier.height(16.dp))
-            Text(pending.name, style = MaterialTheme.typography.headlineSmall)
-            Text("${pending.kind.displayName} · ${host(pending.url)}", color = Color.White.copy(alpha = 0.7f))
-            Spacer(Modifier.height(24.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PillButton("Add Playlist", onClick = { add(pending) }, modifier = Modifier.initialFocus(pending))
-                PillButton("Discard", onClick = { received = null; onDone() })
+        pending != null -> Column(verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+            MarqueePageTitle("Add this playlist?")
+            Column(verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1)) {
+                Text(pending.name, style = MarqueeTheme.type.title2)
+                Text("${pending.kind.displayName} · ${host(pending.url)}", color = c.inkMuted, style = MarqueeTheme.type.body)
             }
-            status?.let { Spacer(Modifier.height(16.dp)); Text(it, color = TunerColors.accent) }
+            Spacer(Modifier.height(MarqueeDimens.space2))
+            Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+                MarqueeButton("Add playlist", onClick = { add(pending) }, modifier = Modifier.initialFocus(pending))
+                MarqueeButton("Discard", onClick = { received = null; onDone() })
+            }
+            status?.let {
+                if (statusError) MarqueeNotice(it) else Text(it, color = c.accent, style = MarqueeTheme.type.body)
+            }
         }
-        typing -> TypeItIn(status) { add(it) }
-        else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-            Column(Modifier.weight(1f)) {
-                PageTitle("Add a Playlist")
-                Spacer(Modifier.height(20.dp))
+        typing -> TypeItIn(status, statusError) { add(it) }
+        else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space12)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+                MarqueePageTitle("Add playlist")
                 if (url != null) {
-                    Text("Scan with your phone's camera, or use Send to TV in Antenna on your iPhone or iPad.", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Or open $url on a phone or computer on the same Wi-Fi.", color = Color.White.copy(alpha = 0.7f))
-                    Spacer(Modifier.height(12.dp))
-                    Text("Waiting for your phone…", color = TunerColors.accent)
+                    Text("Scan with your phone's camera, or use Send to TV in Antenna on your iPhone or iPad.", style = MarqueeTheme.type.title3)
+                    Text("Or open $url on a phone or computer on the same Wi-Fi.", color = c.inkMuted, style = MarqueeTheme.type.body)
+                    Text("Waiting for your phone…", color = c.accent, style = MarqueeTheme.type.body)
                 } else {
-                    Text("Connect the TV to your network to add a playlist from your phone.", style = MaterialTheme.typography.titleMedium)
+                    Text("Connect the TV to your network to add a playlist from your phone.", style = MarqueeTheme.type.title3)
                 }
-                Spacer(Modifier.height(28.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    PillButton("Type It In Instead", onClick = { typing = true }, modifier = Modifier.initialFocus())
-                    PillButton("Cancel", onClick = onDone)
+                Spacer(Modifier.height(MarqueeDimens.space3))
+                Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+                    MarqueeButton("Type it in", onClick = { typing = true }, modifier = Modifier.initialFocus())
+                    MarqueeButton("Cancel", onClick = onDone)
                 }
             }
             url?.let { link ->
                 val bitmap = remember(link) { qr(link, 512) }
-                Box(Modifier.background(Color.White, RoundedCornerShape(16.dp)).padding(16.dp)) {
-                    Image(bitmap.asImageBitmap(), "QR code", Modifier.size(320.dp))
+                // White card in both themes so phone cameras can read the QR code.
+                Box(Modifier.background(MarqueeDarkColors.focusSurface, MarqueeShapes.lg).padding(MarqueeDimens.space4)) {
+                    Image(bitmap.asImageBitmap(), "QR code", Modifier.size(MarqueeSizes.qrCode))
                 }
             }
         }
@@ -350,7 +359,6 @@ private fun qr(text: String, size: Int): Bitmap {
     return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
 }
 
-/** The on-TV form: one field per row, the on-screen keyboard for each. */
 /**
  * Edit a playlist (Apple: the source editor): name, address, account, guide address, and whether it adds live TV
  * and movies & shows. An empty password field keeps the saved password. Saving refreshes the playlist.
@@ -372,9 +380,13 @@ fun EditPlaylistScreen(id: String, onDone: () -> Unit) {
     var includeVOD by remember(s.id) { mutableStateOf(s.includeVOD) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LazyColumn(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 240.dp)) {
-        item { PageTitle("Edit Playlist") }
-        item { Text(s.kind.displayName, color = Color.White.copy(alpha = 0.6f)) }
+    LazyColumn(
+        Modifier.imePadding().bleedStart(),
+        verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space4),
+        contentPadding = PaddingValues(start = FocusBleed, bottom = MarqueeSizes.keyboardRoom),
+    ) {
+        item { MarqueePageTitle("Edit playlist") }
+        item { Text(s.kind.displayName, style = MarqueeTheme.type.callout, color = MarqueeTheme.colors.inkMuted) }
         item { Field("Name", name, initialFocus = true) { name = it } }
         item { Field(when (s.kind) { Source.Kind.M3U -> "Playlist URL"; Source.Kind.STALKER -> "Portal URL"; else -> "Server URL" }, url, KeyboardType.Uri) { url = it } }
         if (s.kind == Source.Kind.XTREAM) {
@@ -384,15 +396,17 @@ fun EditPlaylistScreen(id: String, onDone: () -> Unit) {
         if (s.kind == Source.Kind.STALKER) item { Field("MAC address", mac) { mac = it.uppercase() } }
         item { Field("Guide (XMLTV) URL, optional", epg, KeyboardType.Uri) { epg = it } }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Live TV: " + if (includeLive) "On" else "Off", onClick = { includeLive = !includeLive })
-                if (s.kind != Source.Kind.M3U) PillButton("Movies & Shows: " + if (includeVOD) "On" else "Off", onClick = { includeVOD = !includeVOD })
+            Column(Modifier.width(MarqueeSizes.listWidth), verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space1)) {
+                MarqueeListRow("Include live TV", onClick = { includeLive = !includeLive }, checked = includeLive)
+                if (s.kind != Source.Kind.M3U) {
+                    MarqueeListRow("Include movies and shows", onClick = { includeVOD = !includeVOD }, checked = includeVOD)
+                }
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Save", onClick = {
-                    if (url.isBlank()) { error = "Enter the playlist's address."; return@PillButton }
+            Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space4)) {
+                MarqueeButton("Save", onClick = {
+                    if (url.isBlank()) { error = "Enter the playlist's address."; return@MarqueeButton }
                     scope.launch {
                         // Apply the edits to the playlist as it is now: a refresh may have updated its counts and sync
                         // times since this page opened, and those mustn't be rolled back.
@@ -408,15 +422,16 @@ fun EditPlaylistScreen(id: String, onDone: () -> Unit) {
                         onDone()
                     }
                 })
-                PillButton("Cancel", onClick = onDone)
+                MarqueeButton("Cancel", onClick = onDone)
             }
         }
-        error?.let { item { Text(it, color = Color(0xFFFF6E6E)) } }
+        error?.let { item { MarqueeNotice(it) } }
     }
 }
 
+/** The on-TV form: one field per row, the on-screen keyboard for each. */
 @Composable
-private fun TypeItIn(status: String?, onAdd: (Source) -> Unit) {
+private fun TypeItIn(status: String?, statusError: Boolean, onAdd: (Source) -> Unit) {
     var kind by remember { mutableStateOf(Source.Kind.XTREAM) }
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
@@ -425,12 +440,16 @@ private fun TypeItIn(status: String?, onAdd: (Source) -> Unit) {
     var mac by remember { mutableStateOf("") }
     // imePadding: the TV keyboard covers the bottom half without resizing the window, so the list makes room for it
     // and the field being edited can scroll above it (`Field` brings itself into view).
-    LazyColumn(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 240.dp)) {
-        item { PageTitle("Add a Playlist") }
+    LazyColumn(
+        Modifier.imePadding().bleedStart(),
+        verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space4),
+        contentPadding = PaddingValues(start = FocusBleed, bottom = MarqueeSizes.keyboardRoom),
+    ) {
+        item { MarqueePageTitle("Add playlist") }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MarqueeDimens.space3)) {
                 Source.Kind.entries.forEach { k ->
-                    PillButton(k.displayName, onClick = { kind = k }, selected = k == kind, modifier = Modifier.initialFocus(enabled = k == Source.Kind.XTREAM))
+                    MarqueeButton(k.displayName, onClick = { kind = k }, selected = k == kind, modifier = Modifier.initialFocus(enabled = k == Source.Kind.XTREAM))
                 }
             }
         }
@@ -449,85 +468,88 @@ private fun TypeItIn(status: String?, onAdd: (Source) -> Unit) {
         }
         if (kind == Source.Kind.STALKER) item { Field("MAC address", mac) { mac = it.uppercase() } }
         item {
-            PillButton("Add Playlist", onClick = {
+            MarqueeButton("Add playlist", onClick = {
                 if (url.isNotBlank()) onAdd(Source(name = name.ifBlank { kind.displayName }, kind = kind, url = url.trim(),
                     username = username.trim().ifEmpty { null }, password = password.ifEmpty { null }, mac = mac.trim().ifEmpty { null }))
             })
         }
-        status?.let { item { Text(it, color = TunerColors.accent) } }
+        status?.let {
+            item {
+                if (statusError) MarqueeNotice(it) else Text(it, color = MarqueeTheme.colors.accent, style = MarqueeTheme.type.body)
+            }
+        }
     }
 }
 
 /**
- * A text setting for a remote: a button showing the value until OK is pressed, then an editable field with the
+ * A text setting for a remote: a surface showing the value until OK is pressed, then an editable field with the
  * keyboard (Done or Back ends editing). Moving through a form never pops the keyboard up on its own.
  */
 @Composable
 private fun Field(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, secret: Boolean = false, initialFocus: Boolean = false, onChange: (String) -> Unit) {
     var editing by remember { mutableStateOf(false) }
-    val editor = remember { androidx.compose.ui.focus.FocusRequester() }
-    val button = remember { androidx.compose.ui.focus.FocusRequester() }
+    val editor = remember { FocusRequester() }
+    val button = remember { FocusRequester() }
     var returnFocus by remember { mutableStateOf(false) }
-    val inView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    var fieldSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val below = with(androidx.compose.ui.platform.LocalDensity.current) { 220.dp.toPx() }
-    Column(Modifier.bringIntoViewRequester(inView).onSizeChanged { fieldSize = it }) {
-        Text(label, color = Color.White.copy(alpha = 0.7f))
-        Spacer(Modifier.height(6.dp))
+    val inView = remember { BringIntoViewRequester() }
+    var fieldSize by remember { mutableStateOf(IntSize.Zero) }
+    val below = with(LocalDensity.current) { MarqueeSizes.keyboardPeek.toPx() }
+    Column(Modifier.bringIntoViewRequester(inView).onSizeChanged { fieldSize = it }, verticalArrangement = Arrangement.spacedBy(MarqueeDimens.space2)) {
+        Text(label, style = MarqueeTheme.type.callout, color = MarqueeTheme.colors.inkMuted)
         if (editing) {
             var focused by remember { mutableStateOf(false) }
-            BasicTextField(
-                value, onChange, singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 22.sp),
-                cursorBrush = SolidColor(TunerColors.accent),
-                visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { editing = false }),
-                modifier = Modifier.width(720.dp).focusRequester(editor)
-                    .onFocusChanged { if (focused && !it.isFocused) editing = false; focused = it.isFocused }
-                    .onPreviewKeyEvent { e ->
-                        val down = e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown
-                        if (down && (e.key == androidx.compose.ui.input.key.Key.DirectionDown || e.key == androidx.compose.ui.input.key.Key.DirectionUp)) {
-                            editing = false; true
-                        } else if (e.key == androidx.compose.ui.input.key.Key.Back) {
-                            // Reaches the field only once no keyboard is up to take it (a floating keyboard that's
-                            // already hidden, or a hardware keyboard): Back then ends editing instead of doing nothing.
-                            if (!down) editing = false
-                            true
-                        } else false
-                    }
-                    .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp)).padding(14.dp),
-            )
+            MarqueeFieldBox(focused, Modifier.width(MarqueeSizes.fieldWidth)) {
+                BasicTextField(
+                    value, onChange, singleLine = true,
+                    textStyle = fieldText(focused),
+                    cursorBrush = SolidColor(fieldText(focused).color),
+                    visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                    keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { editing = false }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(editor)
+                        .onFocusChanged { if (focused && !it.isFocused) editing = false; focused = it.isFocused }
+                        .onPreviewKeyEvent { e ->
+                            val down = e.type == KeyEventType.KeyDown
+                            if (down && (e.key == Key.DirectionDown || e.key == Key.DirectionUp)) {
+                                editing = false; true
+                            } else if (e.key == Key.Back) {
+                                // Reaches the field only once no keyboard is up to take it (a floating keyboard that's
+                                // already hidden, or a hardware keyboard): Back then ends editing instead of doing nothing.
+                                if (!down) editing = false
+                                true
+                            } else false
+                        },
+                )
+            }
             LaunchedEffect(Unit) { editor.focusWhenReady() }
             // Closing the keyboard (Back) ends editing, so the D-pad moves through the form again.
             // Visibility, not height: Google TV's floating keyboard reports a zero-height inset, so testing the height
             // never saw it close and the field stayed in edit mode.
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            val imeVisible = androidx.compose.foundation.layout.WindowInsets.isImeVisible
+            val imeVisible = WindowInsets.isImeVisible
             var imeWasVisible by remember { mutableStateOf(false) }
             LaunchedEffect(imeVisible) {
                 if (imeVisible) {
                     imeWasVisible = true
                     // The list has just shrunk for the keyboard: scroll this field above it.
-                    kotlinx.coroutines.delay(80)
+                    delay(80)
                     // The field plus a band under it as tall as the keyboard's top part: the keyboard reports less
                     // than it covers, so bringing just the field into view left it half under the suggestion bar.
-                    inView.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, fieldSize.width.toFloat(), fieldSize.height + below))
+                    inView.bringIntoView(Rect(0f, 0f, fieldSize.width.toFloat(), fieldSize.height + below))
                 } else if (imeWasVisible) editing = false
             }
         } else {
             val shown = if (secret && value.isNotEmpty()) "•".repeat(value.length) else value
-            androidx.tv.material3.Surface(
+            MarqueeSurface(
                 onClick = { editing = true },
-                shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
-                colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-                    containerColor = TunerColors.surface, contentColor = Color.White,
-                    focusedContainerColor = Color.White, focusedContentColor = Color.Black,
-                ),
-                scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
-                modifier = Modifier.width(720.dp).focusRequester(button).initialFocus(enabled = initialFocus),
-            ) {
-                Text(shown.ifEmpty { " " }, fontSize = 22.sp, maxLines = 1, modifier = Modifier.padding(14.dp))
+                modifier = Modifier.width(MarqueeSizes.fieldWidth).height(MarqueeSizes.field).focusRequester(button).initialFocus(enabled = initialFocus),
+                shape = MarqueeShapes.md,
+                focusedScale = 1f,
+                colors = marqueeControlColors(MarqueeTheme.colors.surface200),
+            ) { focused ->
+                Box(Modifier.fillMaxSize().padding(horizontal = MarqueeDimens.space6), Alignment.CenterStart) {
+                    Text(shown.ifEmpty { " " }, style = fieldText(focused), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             // Back on the field after editing.
             LaunchedEffect(Unit) { if (returnFocus) { returnFocus = false; button.focusWhenReady() } }

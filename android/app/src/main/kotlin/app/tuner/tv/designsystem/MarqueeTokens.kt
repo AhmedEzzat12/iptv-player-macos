@@ -149,6 +149,9 @@ object MarqueeSizes {
     val creditRole = 96.dp
     val field = 56.dp
     val fieldWidth = 720.dp
+    /** Room below a form so a field can scroll clear of the TV on-screen keyboard. */
+    val keyboardRoom = 240.dp
+    val keyboardPeek = 220.dp
     val qrCode = 320.dp
     val playerSymbol = 96.dp
     val playerIcon = 56.dp
