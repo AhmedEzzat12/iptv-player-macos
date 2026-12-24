@@ -36,13 +36,19 @@ A native IPTV player for **Mac, iPhone and iPad** with an Apple TV app–style e
 | ![Skip Intro button](docs/media/24-skip-intro.png) | ![Audio settings](docs/media/25-audio-settings.png) |
 | **Rows start clear of the sidebar** | **Send a playlist to Google TV (iPhone)** |
 | ![Home rows aligned with their titles](docs/media/26-home-rows.png) | ![Send to TV](docs/media/27-send-to-tv.png) |
-| **Notifications sized for the iPhone (swipe up to dismiss)** | |
-| ![iPhone notification banner](docs/media/28-iphone-banner.png) | |
+| **Notifications sized for the iPhone (swipe up to dismiss)** | **First-run onboarding** |
+| ![iPhone notification banner](docs/media/28-iphone-banner.png) | ![Onboarding welcome](docs/media/29-onboarding.png) |
+| **Onboarding ready with your library** | **iPhone Home** |
+| ![Onboarding ready](docs/media/30-onboarding-ready.png) | ![iPhone Home](docs/media/31-iphone-home.png) |
+| **Top Rated feature cards** | |
+| ![Top Rated feature cards](docs/media/32-home-top-rated.png) | |
 
 <sub>Screenshots and video use the local test kit (`scripts/testkit`): synthetic channels and titles, plus four
 Blender Foundation open movies (CC BY). No provider content is shown.</sub>
 
-- **Sources:** M3U/M3U8 playlists (URL or file, gzip), Xtream Codes, Stalker/MAG portals; backup server URLs.
+- **Sources & onboarding:** M3U/M3U8 playlists (URL or file, gzip), Xtream Codes, Stalker/MAG portals; backup
+  server URLs. First run opens with a drifting poster wall and a single paste box that reads a playlist link or a
+  provider's whole message, checks the login before leaving the screen, and shows your library loading.
 - **Live TV:** Apple-styled guide grid with live preview, categories, favourites, custom groups, recently watched,
   channel zapping, catchup/timeshift (Xtream, Flussonic, append/shift and `catchup-source` templates, Stalker).
 - **Guide:** XMLTV (gzip, multi-member), provider guides (Xtream `xmltv.php`, M3U `url-tvg`, Stalker), extra and
@@ -50,6 +56,8 @@ Blender Foundation open movies (CC BY). No provider content is shown.</sub>
   with auto-switch.
 - **Movies & TV Shows:** browsing with posters, details, seasons/episodes, resume and Continue Watching, plus an
   **Up Next** row on Home with the next episode of each show you're watching (the one after an episode you finished).
+  Home, movie and show pages take their colour from the featured artwork, **On Now** cards tint from each channel's
+  logo, **Top Rated** uses wide feature cards, and the first load shows pulsing placeholder shelves.
   Providers' long category lists are grouped into a few menus — Featured, Languages & Countries, Platforms, Genres,
   By Year, Sports, Kids, Quality, More — read from English and Arabic category names. Pin the categories you use
   (they become chips), hide the rest, and choose whether names show their English part, their Arabic part or the

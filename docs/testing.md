@@ -8,6 +8,7 @@ can tell at a glance which stream is playing and whether it is moving.
 | Path | What it is |
 |---|---|
 | `scripts/testkit/make_media.sh` | Generates the media into `TestMedia/` (git-ignored) with `/opt/homebrew/bin/ffmpeg` |
+| `scripts/testkit/make_art.swift` | Draws procedural cinematic posters and backdrops (no real titles or logos) for screenshots |
 | `scripts/testkit/server.py` | Python 3 stdlib-only HTTP server on `127.0.0.1:8765` that serves the playlist, guide, Xtream API and streams |
 
 ## 1. Generate the media (once)
@@ -284,6 +285,7 @@ Never against the real feed or your own keychain. Use a throwaway key and a loca
   Mac (`http://127.0.0.1:8765` is the Mac itself from the simulator).
 - **Scratch library:** `SIMCTL_CHILD_TUNER_DATA_DIR=<scratch>/lib xcrun simctl launch --terminate-running-process booted <bundle id>`.
 - **Debug launch arguments** (Debug builds only, `iOS/Sources/Support/DebugLaunch.swift`): `-TunerDebugAddM3U <url>`,
+  `-TunerDebugAddLink <link or message>` (parses via `ProviderInput` and stays on the onboarding progress screen),
   `-TunerDebugPlayMovie <name>`, `-TunerDebugPlayChannel <name>` play the first match full screen and log
   `TunerDebug: t+6s engine=… phase=… video=… hw=…` every 6 s (`-TunerDebugReportSeconds 42` for longer), so each engine
   can be checked from `xcrun simctl spawn booted log show --predicate 'process == "Tuner"'`. Boolean preferences take

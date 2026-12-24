@@ -410,7 +410,8 @@ Sources/
     Models/        Source, Channel, Category, Program, EPGFeed/EPGChannel, Movie/Series/Episode, WatchProgress,
                    Reminder, Recording, CustomGroup
     Parsing/       M3UParser (byte-level), XMLTVParser (byte scanner over mmap), Gzip, ChannelNameNormalizer,
-                   StableID, CatchupURLBuilder, TitleParser
+                   StableID, CatchupURLBuilder, TitleParser, ProviderInput
+    Metadata/      MetadataService (Cinemeta/TMDB), ArtworkPalette (dominant colour extraction)
     Networking/    HTTPClient, LenientJSON
     Providers/     XtreamClient, StalkerClient (actor)
     Database/      AppDatabase (migrations), Records, +Library (sync writes), +Queries, +User (prefs, progress…),
@@ -432,8 +433,8 @@ Sources/
     Player/        PlaybackEngine, AVEngine (primary), MPVEngine + MPVVideoLayer (fallback), PlayerSlot (routing,
                    watchdog, failover, progress), PlayerManager (the slot, presentation), SlotVideoView, PlaybackItem
     Views/         Live/ (guide), VOD/ (Home, Movies, TV Shows, details, Search), Player/ (presentation,
-                   chrome, video overlay, mini), Settings/ (settings, source editor, welcome), Recordings/, Downloads/,
-                   Common/
+                   chrome, video overlay, mini), Onboarding/ (first-run welcome, connect, progress, poster wall),
+                   Settings/ (settings, source editor), Recordings/, Downloads/, Common/ (Ambient, components)
 ```
 
 Data flow: views call `AppModel` actions and read `model.db` in `.task(id:)` blocks keyed on
@@ -466,9 +467,12 @@ Data flow: views call `AppModel` actions and read `model.db` in `.task(id:)` blo
   its top page). The sidebar `List` doesn't report a click on the already-selected row, so each row carries a
   full-width tap gesture (`reselects`) that fires before the selection changes; on iPhone/iPad the `TabView`
   selection setter sees the repeated tap. ⌘1–6 always open the section at its top page.
-- Home: rotating hero artwork + shelves (Continue Watching, On Now, Recently Added, Top Rated, Favorites).
-- Movies / TV Shows: category chips + poster grid; detail pages with backdrop hero, capsule Play/Resume, seasons
-  and episode cards with progress; autoplay of the next episode.
+- Home: rotating hero artwork (taller and centred on iPhone) tinted from the artwork's dominant colour
+  (`ArtworkPalette` in `TunerCore`, `AmbientWash` / `HeroScrim` in `Ambient.swift`) + shelves (Continue Watching,
+  Up Next, logo-tinted On Now cards, Recently Added, wide blurred-backdrop Top Rated feature cards, Favorites) and
+  pulsing placeholder shelves (`HomeSkeleton`) while the first sync runs.
+- Movies / TV Shows: category chips + poster grid; detail pages with artwork-tinted backdrop hero, capsule
+  Play/Resume, seasons and episode cards with progress; autoplay of the next episode.
 - Live TV: 16:9 live preview + now/next header, category chips + source picker, guide grid (sticky ruler and
   channel column, now-line, catchup/reminder/recording markers), channel context menu.
 - Player: one persistent video view that moves between **full window** (sidebar collapses, TV-app glass
@@ -518,7 +522,11 @@ Data flow: views call `AppModel` actions and read `model.db` in `.task(id:)` blo
   display-sleep assertion on the Mac, `isIdleTimerDisabled` on iOS). AVFoundation does this by itself, mpv doesn't,
   so without it the iPhone dimmed and locked during mpv playback.
 - Settings window (⌘,): Playlists (+ global guide feeds), Playback, Guide & Library, Recording, Appearance,
-  Shortcuts, About. First run: Welcome screen with source cards.
+  Shortcuts, About. First run: full-window `OnboardingView` over a drifting poster wall (`OnboardingArtworkWall`,
+  respects Reduce Motion, fills in with the user's own posters once loaded) leading to a single paste box
+  (`ProviderInput`) that accepts a link or a whole provider message, validates account/portal credentials in place,
+  and tracks sync progress until "Start Watching". On iPhone/iPad, `LaunchBackground` matches the dark UI so startup
+  never flashes white.
 
 ### How the player is hosted (learned during integration testing)
 - `PlayerHost` is an overlay on the **whole `NavigationSplitView`** in `RootView`. On macOS each split-view column
