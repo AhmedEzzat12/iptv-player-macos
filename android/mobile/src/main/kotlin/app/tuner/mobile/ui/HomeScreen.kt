@@ -424,6 +424,7 @@ fun HomeScreen(
                                         title = "Nothing Here Yet",
                                         detail = "Browse your live channels or add a playlist with movies and shows.",
                                         action = "Browse Live TV",
+                                        scrollable = false,
                                         onAction = onOpenLive,
                                     )
                                 }

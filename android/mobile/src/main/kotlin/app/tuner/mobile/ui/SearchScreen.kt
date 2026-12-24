@@ -223,12 +223,12 @@ fun SearchScreen(
                 }
                 if (recent.isEmpty() && browseMovies.isEmpty() && browseShows.isEmpty()) {
                     item(key = "hint") {
-                        EmptyState("Search Antenna", "Find channels, what's on TV, movies and shows across all your playlists.")
+                        EmptyState("Search Antenna", "Find channels, what's on TV, movies and shows across all your playlists.", scrollable = false)
                     }
                 }
             } else if (!searching && !hasResults) {
                 item(key = "empty") {
-                    EmptyState("No Results", "Nothing matched “${query.trim()}”.")
+                    EmptyState("No Results", "Nothing matched “${query.trim()}”.", scrollable = false)
                 }
             } else {
                 if ((scopeFilter == SearchScope.ALL || scopeFilter == SearchScope.CHANNELS) && channels.isNotEmpty()) {

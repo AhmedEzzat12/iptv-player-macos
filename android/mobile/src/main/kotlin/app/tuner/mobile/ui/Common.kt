@@ -114,21 +114,24 @@ internal fun PushedPage(
     }
 }
 
-/** An empty page's message, with at most one cinema pill action. */
+/** An empty page's message, with at most one cinema pill action. Pass `scrollable = false` inside a `LazyColumn`. */
 @Composable
 internal fun EmptyState(
     title: String,
     detail: String? = null,
     modifier: Modifier = Modifier,
     action: String? = null,
+    scrollable: Boolean = true,
     onAction: () -> Unit = {},
 ) {
     val palette = AntennaPalette.colors
+    val container = if (scrollable) {
+        modifier.fillMaxSize().verticalScroll(rememberScrollState())
+    } else {
+        modifier.fillMaxWidth()
+    }
     Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp, vertical = 48.dp),
+        container.padding(horizontal = 32.dp, vertical = 48.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

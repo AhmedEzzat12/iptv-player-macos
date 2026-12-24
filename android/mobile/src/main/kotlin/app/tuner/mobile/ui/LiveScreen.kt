@@ -316,7 +316,13 @@ fun LiveScreen(onOpenSettings: () -> Unit, onAddPlaylist: (Source.Kind) -> Unit,
                 ) {
                     if (onNowHighlight.isNotEmpty()) {
                         item(key = "onNowStrip") {
-                            ShelfSection("On Now", modifier = Modifier.padding(bottom = 8.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    "On Now",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = palette.inkPrimary,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
                                 LazyRow(
                                     contentPadding = PaddingValues(horizontal = 16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
