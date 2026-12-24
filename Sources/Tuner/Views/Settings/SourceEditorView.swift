@@ -68,7 +68,15 @@ struct SourceEditorView: View {
             model.openSourceEditors = max(0, model.openSourceEditors - 1)
             testTask?.cancel()
         }
-        .onChange(of: draft.url) { _, newValue in splitXtreamLinkIfNeeded(newValue) }
+        .onChange(of: draft.url) { oldValue, newValue in
+            // Only split immediately on a paste: typing a link by hand must finish the password first.
+            if Self.looksLikePaste(from: oldValue, to: newValue) {
+                splitXtreamLinkIfNeeded(newValue, moveFocus: true)
+            }
+        }
+        .onChange(of: focus) { oldFocus, newFocus in
+            if oldFocus == .url, newFocus != .url { splitXtreamLinkIfNeeded(draft.url, moveFocus: false) }
+        }
         .onChange(of: draft) { _, _ in if test != .testing { test = .idle } }
         .onChange(of: draft.kind) { _, kind in kindChanged(kind) }
     }
@@ -217,6 +225,7 @@ struct SourceEditorView: View {
                 TextField("Server", text: $draft.url, prompt: Text("http://provider.com:8080"))
                     .focused($focus, equals: .url)
                     .autocorrectionDisabled()
+                    .onSubmit { splitXtreamLinkIfNeeded(draft.url, moveFocus: true) }
                     .sourceEditorRow("Server", input: .url)
                 TextField("Username", text: optional(\.username), prompt: Text("Required"))
                     .focused($focus, equals: .username)
@@ -432,14 +441,27 @@ struct SourceEditorView: View {
         if kind != .stalker, draft.mac == Self.macPrefix { draft.mac = nil }
     }
 
-    /// A pasted `get.php` / `player_api.php` link in the Xtream server field fills in server, username and password.
-    private func splitXtreamLinkIfNeeded(_ text: String) {
+    /// A pasted (or finished) `get.php` / `player_api.php` link in the Xtream server field fills in server, username and password.
+    private func splitXtreamLinkIfNeeded(_ text: String, moveFocus: Bool) {
         guard draft.kind == .xtream, looksLikeXtreamLink(text),
               let parts = XtreamClient.parseCredentials(from: text) else { return }
         draft.url = parts.base
         draft.username = parts.username
         draft.password = parts.password
-        focus = .name
+        if moveFocus { focus = .name }
+    }
+
+    /// True when more than a single character changed at once (paste/drop rather than keystroke typing).
+    private static func looksLikePaste(from old: String, to new: String) -> Bool {
+        guard old != new else { return false }
+        if abs(new.count - old.count) > 1 { return true }
+        let oldChars = Array(old), newChars = Array(new)
+        var prefix = 0
+        while prefix < oldChars.count && prefix < newChars.count && oldChars[prefix] == newChars[prefix] { prefix += 1 }
+        var suffix = 0
+        while suffix < oldChars.count - prefix && suffix < newChars.count - prefix
+                && oldChars[oldChars.count - 1 - suffix] == newChars[newChars.count - 1 - suffix] { suffix += 1 }
+        return prefix + suffix < min(oldChars.count, newChars.count)
     }
 
     private func looksLikeXtreamLink(_ text: String) -> Bool {
@@ -454,7 +476,7 @@ struct SourceEditorView: View {
     private func switchToXtream() {
         let link = trimmedURL
         draft.kind = .xtream
-        splitXtreamLinkIfNeeded(link)
+        splitXtreamLinkIfNeeded(link, moveFocus: true)
     }
 
     private func chooseFile() {

@@ -45,7 +45,7 @@ public struct XtreamClient: Sendable {
         let json = try await http.json(from: apiURL(action, params))
         if let obj = JSONObject(json) {
             if let user = obj.object("user_info"), user.int("auth") == 0 {
-                throw HTTPError.authFailed("Xtream login failed — check username and password")
+                throw HTTPError.authFailed("Login failed — check username and password")
             }
             if action != nil, let message = obj.string("error") ?? obj.string("message"), obj.raw.count <= 2 {
                 throw HTTPError.authFailed(message)
@@ -57,10 +57,10 @@ public struct XtreamClient: Sendable {
     public func authenticate() async throws -> XtreamAccount {
         let json = try await call()
         guard let obj = JSONObject(json), let user = obj.object("user_info") else {
-            throw HTTPError.authFailed("Not an Xtream Codes server (missing user_info)")
+            throw HTTPError.authFailed("This server didn't respond like a provider account")
         }
         guard user.int("auth") == 1 else {
-            throw HTTPError.authFailed("Xtream login failed — check username and password")
+            throw HTTPError.authFailed("Login failed — check username and password")
         }
         if let status = user.string("status"), status.lowercased() != "active" {
             throw HTTPError.authFailed("Account status: \(status)")
@@ -311,8 +311,8 @@ public struct XtreamClient: Sendable {
     public static func parseCredentials(from text: String) -> (base: String, username: String, password: String)? {
         guard let comps = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
               let scheme = comps.scheme, let host = comps.host,
-              let user = comps.queryItems?.first(where: { $0.name == "username" })?.value,
-              let pass = comps.queryItems?.first(where: { $0.name == "password" })?.value else { return nil }
+              let user = comps.queryItems?.first(where: { $0.name == "username" })?.value, !user.isEmpty,
+              let pass = comps.queryItems?.first(where: { $0.name == "password" })?.value, !pass.isEmpty else { return nil }
         let port = comps.port.map { ":\($0)" } ?? ""
         return ("\(scheme)://\(host)\(port)", user, pass)
     }

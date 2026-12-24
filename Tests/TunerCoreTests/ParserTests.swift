@@ -247,6 +247,9 @@ struct IdentityTests {
         #expect(c.base == "http://host.tv:8080")
         #expect(c.username == "bob")
         #expect(c.password == "s3cret")
+        // Incomplete query values shouldn't parse as credentials.
+        #expect(XtreamClient.parseCredentials(from: "http://host.tv:8080/get.php?username=bob&password=") == nil)
+        #expect(XtreamClient.parseCredentials(from: "http://host.tv:8080/get.php?username=&password=s3cret") == nil)
     }
 
     @Test func stalkerIdentityHashes() {
