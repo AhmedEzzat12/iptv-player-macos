@@ -10,8 +10,5 @@
     <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="search_hint">Channels, programs, movies and shows</string>
-    <string name="welcome_title">Welcome to Antenna</string>
-    <string name="welcome_body">Live TV, movies and shows from your IPTV provider, all in one place.</string>
-    <string name="welcome_disclaimer">Antenna doesn\'t provide any channels. Add a playlist from your provider.</string>
     <string name="coming_later">Coming in a later phase.</string>
 </resources>

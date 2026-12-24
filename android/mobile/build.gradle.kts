@@ -53,6 +53,7 @@ android {
 
 dependencies {
     implementation(project(":data"))
+    implementation(project(":shared"))
     implementation(project(":player"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)

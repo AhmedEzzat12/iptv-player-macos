@@ -1,0 +1,330 @@
+package app.tuner.mobile.ui
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import app.tuner.core.models.Source
+import app.tuner.mobile.PlaylistForm
+import app.tuner.mobile.app
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
+import java.util.UUID
+
+/** First run (ONB-1): what the app is, and a way in for each kind of playlist. */
+@Composable
+internal fun Welcome(modifier: Modifier, onAdd: (Source.Kind) -> Unit) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    ) {
+        Text("Welcome to Antenna", style = MaterialTheme.typography.headlineMedium)
+        Text("Live TV, movies and shows from your IPTV provider, all in one place.", style = MaterialTheme.typography.bodyLarge)
+        Text("Antenna doesn't provide any channels. Add a playlist from your provider.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf(
+            Triple(Source.Kind.M3U, "M3U playlist", "A link or a file"),
+            Triple(Source.Kind.XTREAM, "Xtream Codes", "Server, username and password"),
+            Triple(Source.Kind.STALKER, "Stalker portal", "Portal address and MAC address"),
+        ).forEach { (kind, title, detail) ->
+            OutlinedCard(onClick = { onAdd(kind) }, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** Settings → Playlists (SYN-4): each playlist with its status; tap to edit, "…" for the rest. */
+@Composable
+fun PlaylistsScreen(onBack: () -> Unit, onAdd: (Source.Kind) -> Unit, onEdit: (String) -> Unit) {
+    val app = LocalContext.current.app
+    val sources by rememberSources()
+    val progress by app.sync.progress.collectAsState()
+    var adding by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<Source?>(null) }
+
+    PushedPage("Playlists", onBack, actions = {
+        if (!sources.isNullOrEmpty()) IconButton(onClick = {
+            val ids = sources.orEmpty().map { it.id }
+            app.scope.launch { ids.forEach { app.sync.sync(it) } }
+        }) { Icon(Icons.Filled.Refresh, "Refresh all") }
+        IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, "Add playlist") }
+        DropdownMenu(adding, onDismissRequest = { adding = false }) {
+            Source.Kind.entries.forEach { kind ->
+                DropdownMenuItem(text = { Text(kind.displayName) }, onClick = { adding = false; onAdd(kind) })
+            }
+        }
+    }) { modifier ->
+        val list = sources
+        if (list != null && list.isEmpty()) {
+            EmptyState("No playlists yet", "Add one from your IPTV provider.", modifier, "Add playlist") { onAdd(Source.Kind.XTREAM) }
+        } else LazyColumn(modifier.fillMaxSize()) {
+            items(list.orEmpty(), key = { it.id }) { source ->
+                PlaylistRow(source, step = progress?.takeIf { it.sourceId == source.id && !it.done }?.step,
+                    onEdit = { onEdit(source.id) },
+                    onRefresh = { app.scope.launch { app.sync.sync(source.id) } },
+                    onRemove = { removing = source })
+                HorizontalDivider()
+            }
+        }
+    }
+
+    removing?.let { source ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove “${source.name}”?") },
+            text = { Text("Its channels, movies, shows and guide are removed from Antenna. You can add it again at any time.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    removing = null
+                    app.scope.launch { app.library.deleteSource(source.id); deleteImported(app, source.url) }
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun PlaylistRow(source: Source, step: String?, onEdit: () -> Unit, onRefresh: () -> Unit, onRemove: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    ListItem(
+        modifier = Modifier.clickable(onClick = onEdit),
+        overlineContent = { Text(source.kind.displayName) },
+        headlineContent = { Text(source.name) },
+        supportingContent = {
+            Column {
+                val counts = buildList {
+                    add(count(source.channelCount, "channel"))
+                    if (source.supportsVOD || source.movieCount > 0) add(count(source.movieCount, "movie"))
+                    if (source.supportsVOD || source.seriesCount > 0) add(count(source.seriesCount, "show"))
+                }
+                Text(counts.joinToString(" · "))
+                val account = listOfNotNull(
+                    source.lastSyncedAt?.let { "Updated " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.toEpochMilli())) },
+                    source.expiresAt?.let { "Expires " + DateFormat.getDateInstance().format(Date(it.toEpochMilli())) },
+                    source.maxConnections?.takeIf { it > 0 }?.let { "${source.activeConnections ?: 0} of $it connections in use" },
+                )
+                if (account.isNotEmpty()) Text(account.joinToString(" · "))
+                if (step != null) Text(step, color = MaterialTheme.colorScheme.primary)
+                else if (source.needsPassword) Text("Needs password", color = MaterialTheme.colorScheme.error)
+                else source.lastError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        trailingContent = {
+            if (step != null) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            else {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Options for ${source.name}") }
+                DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Edit…") }, onClick = { menu = false; onEdit() })
+                    DropdownMenuItem(text = { Text("Refresh now") }, onClick = { menu = false; onRefresh() })
+                    DropdownMenuItem(text = { Text("Remove…") }, onClick = { menu = false; onRemove() })
+                }
+            }
+        },
+    )
+}
+
+/** The playlist editor (ONB-3…ONB-6): a new playlist of `kind`, or the one with `id`. Saving syncs it right away. */
+@Composable
+fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val app = context.app
+    val scope = rememberCoroutineScope()
+    var saved by remember { mutableStateOf<Source?>(null) }
+    // Not rememberSaveable: the password must not end up in the system's saved state.
+    var form by remember { mutableStateOf(if (id == null) PlaylistForm(kind) else null) }
+    var advanced by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        if (id != null) app.library.source(id)?.let { saved = it; form = PlaylistForm.of(it) } ?: onDone()
+    }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            runCatching { importPlaylist(context, uri) }
+                .onSuccess { (name, url) -> form = form?.let { it.copy(url = url, name = it.name.ifBlank { name }) }; result = null }
+                .onFailure { failed = true; result = "That file couldn't be read." }
+        }
+    }
+
+    fun report(text: String?, isFailure: Boolean) { result = text; failed = isFailure }
+    fun edit(change: PlaylistForm) { form = change; report(null, false) }
+    fun check(then: suspend (Source) -> Unit) {
+        val current = form?.finished() ?: return
+        form = current
+        current.problem(saved)?.let { report(it, true); return }
+        scope.launch {
+            busy = true
+            report("Connecting…", false)
+            try { then(current.toSource(saved)) } finally { busy = false }
+        }
+    }
+
+    PushedPage(if (id == null) "Add playlist" else "Edit playlist", onDone) { modifier ->
+        val f = form ?: return@PushedPage
+        Column(modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(f.kind.displayName, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Field("Name", f.name, words = true) { edit(f.copy(name = it)) }
+            val isFile = f.url.startsWith("file://")
+            if (isFile) {
+                Text("Playlist file imported", style = MaterialTheme.typography.bodyLarge)
+                TextButton(onClick = { edit(f.copy(url = "")) }) { Text("Use a link instead") }
+            } else Field(when (f.kind) {
+                Source.Kind.M3U -> "Playlist URL"; Source.Kind.XTREAM -> "Server"; Source.Kind.STALKER -> "Portal URL"
+            }, f.url, KeyboardType.Uri) { edit(f.withURL(it)) }
+            when (f.kind) {
+                Source.Kind.M3U -> {
+                    if (f.offersXtream) OutlinedButton(onClick = { edit(f.usingXtream()) }) { Text("Use Xtream Codes (adds movies, shows and catch-up)") }
+                    if (!isFile) OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }) { Text("Choose file…") }
+                }
+                Source.Kind.XTREAM -> {
+                    Field("Username", f.username) { edit(f.copy(username = it)) }
+                    PasswordField(if (saved?.password != null) "Password (empty keeps the saved one)" else "Password", f.password) { edit(f.copy(password = it)) }
+                }
+                Source.Kind.STALKER -> Field("MAC address", f.mac) { edit(f.copy(mac = it.uppercase())) }
+            }
+
+            TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "Hide advanced options" else "Advanced options") }
+            if (advanced) {
+                Toggle("Include live TV", f.includeLive) { edit(f.copy(includeLive = it)) }
+                if (f.kind != Source.Kind.M3U) Toggle("Include movies and shows", f.includeVOD) { edit(f.copy(includeVOD = it)) }
+                Toggle("Load the provider's guide automatically", f.autoLoadEPG) { edit(f.copy(autoLoadEPG = it)) }
+                Field("Guide (XMLTV) URL", f.epgURL, KeyboardType.Uri) { edit(f.copy(epgURL = it)) }
+                Field("User agent", f.userAgent) { edit(f.copy(userAgent = it)) }
+                Field("Backup server URLs, one per line", f.backupURLs, KeyboardType.Uri, singleLine = false) { edit(f.copy(backupURLs = it)) }
+            }
+
+            result?.let { Text(it, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(enabled = !busy, onClick = {
+                    check { source ->
+                        // A new playlist has to answer first; an edit is saved even if the provider is down right now.
+                        val error = if (saved == null) app.sync.test(source) else null
+                        if (error != null) { report(error, true); return@check }
+                        // Edits apply to the playlist as it is now: a refresh may have updated its status since this opened.
+                        val latest = id?.let { app.library.source(it) }
+                        app.library.save(if (latest != null) form!!.toSource(latest) else source)
+                        app.scope.launch { app.sync.sync(source.id) }
+                        onDone()
+                    }
+                }) { Text(if (id == null) "Add playlist" else "Save") }
+                OutlinedButton(enabled = !busy, onClick = {
+                    check { source -> app.sync.test(source).let { report(it ?: "Connected", it != null) } }
+                }) { Text("Test connection") }
+            }
+        }
+    }
+}
+
+/** Never auto-capitalised or corrected unless it holds plain words: a capitalised username fails the login (ONB-5). */
+@Composable
+private fun Field(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, words: Boolean = false, singleLine: Boolean = true, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value, onChange, label = { Text(label) }, singleLine = singleLine, modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = words,
+            capitalization = if (words) KeyboardCapitalization.Sentences else KeyboardCapitalization.None),
+    )
+}
+
+@Composable
+private fun PasswordField(label: String, value: String, onChange: (String) -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value, onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        trailingIcon = {
+            IconButton(onClick = { shown = !shown }) {
+                Icon(if (shown) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (shown) "Hide password" else "Show password")
+            }
+        },
+    )
+}
+
+@Composable
+private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!on) }, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(on, onChange)
+    }
+}
+
+private fun count(n: Int, what: String) = if (n == 1) "1 $what" else "$n ${what}s"
+
+private fun playlistFolder(context: Context) = File(context.filesDir, "playlists")
+
+/** Copies a picked M3U into the app, which can't count on reading the original later. Returns its name and `file://` URL. */
+private suspend fun importPlaylist(context: Context, uri: Uri): Pair<String, String> = withContext(Dispatchers.IO) {
+    val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    val copy = File(playlistFolder(context).apply { mkdirs() }, "${UUID.randomUUID()}.m3u")
+    (context.contentResolver.openInputStream(uri) ?: error("unreadable")).use { from -> copy.outputStream().use { from.copyTo(it) } }
+    (name?.substringBeforeLast('.') ?: "") to "file://${copy.path}"
+}
+
+/** Removes an imported playlist's file along with the playlist; never touches anything outside that folder. */
+private fun deleteImported(context: Context, url: String) {
+    val file = File(url.removePrefix("file://"))
+    if (url.startsWith("file://") && file.parentFile == playlistFolder(context)) file.delete()
+}

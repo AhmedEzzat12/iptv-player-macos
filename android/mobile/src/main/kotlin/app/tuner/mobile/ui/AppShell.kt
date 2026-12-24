@@ -1,6 +1,8 @@
 package app.tuner.mobile.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -20,7 +22,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -37,7 +41,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import app.tuner.core.models.Source
 import app.tuner.mobile.R
+import app.tuner.mobile.ui.player.PlayerScreen
+import app.tuner.player.PlaybackItem
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
@@ -53,6 +61,10 @@ import kotlin.reflect.KClass
 @Serializable private data object SearchGraph
 @Serializable private data object SearchRoot
 @Serializable private data object SettingsRoute
+@Serializable private data object PlaylistsRoute
+@Serializable private data object HiddenRoute
+/** A new playlist of `kind`, or the saved one with `id`. */
+@Serializable private data class PlaylistEditorRoute(val kind: String, val id: String? = null)
 
 /** The five tabs of the iPhone app, in its order (NAV-1). */
 private enum class Tab(
@@ -80,6 +92,10 @@ fun AppShell() {
     // Bumped by re-tapping Search; the field takes focus on each bump (NAV-5).
     var searchFocusRequests by rememberSaveable { mutableIntStateOf(0) }
 
+    // The full-screen player lies over the tabs and pages, which stay as they were under it (NAV-7).
+    var playing by remember { mutableStateOf<PlaybackItem?>(null) }
+
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         bottomBar = {
             if (current != null) {
@@ -101,12 +117,14 @@ fun AppShell() {
         },
     ) { padding ->
         val openSettings = remember(nav) { { nav.navigate(SettingsRoute) { launchSingleTop = true } } }
+        val addPlaylist: (Source.Kind) -> Unit = remember(nav) { { nav.navigate(PlaylistEditorRoute(it.raw)) { launchSingleTop = true } } }
+        val play: (PlaybackItem) -> Unit = { playing = it }
         NavHost(nav, startDestination = HomeGraph, modifier = Modifier.padding(bottom = padding.calculateBottomPadding())) {
             navigation<HomeGraph>(startDestination = HomeRoot) {
-                composable<HomeRoot> { HomeScreen(onOpenSettings = openSettings) }
+                composable<HomeRoot> { HomeScreen(openSettings, addPlaylist, onOpenLive = { select(nav, Tab.LIVE) }) }
             }
             navigation<LiveGraph>(startDestination = LiveRoot) {
-                composable<LiveRoot> { PlaceholderScreen(R.string.nav_live, onOpenSettings = openSettings) }
+                composable<LiveRoot> { LiveScreen(openSettings, addPlaylist, play) }
             }
             navigation<MoviesGraph>(startDestination = MoviesRoot) {
                 composable<MoviesRoot> { PlaceholderScreen(R.string.nav_movies, onOpenSettings = openSettings) }
@@ -117,8 +135,20 @@ fun AppShell() {
             navigation<SearchGraph>(startDestination = SearchRoot) {
                 composable<SearchRoot> { SearchScreen(focusRequests = searchFocusRequests, onOpenSettings = openSettings) }
             }
-            composable<SettingsRoute> { SettingsScreen(onBack = { nav.popBackStack() }) }
+            composable<SettingsRoute> {
+                SettingsScreen(onBack = { nav.popBackStack() }, onPlaylists = { nav.navigate(PlaylistsRoute) }, onHidden = { nav.navigate(HiddenRoute) })
+            }
+            composable<HiddenRoute> { HiddenScreen(onBack = { nav.popBackStack() }) }
+            composable<PlaylistsRoute> {
+                PlaylistsScreen(onBack = { nav.popBackStack() }, onAdd = addPlaylist, onEdit = { nav.navigate(PlaylistEditorRoute("", it)) })
+            }
+            composable<PlaylistEditorRoute> { entry ->
+                val route = entry.toRoute<PlaylistEditorRoute>()
+                PlaylistEditorScreen(route.id, Source.Kind.of(route.kind) ?: Source.Kind.M3U, onDone = { nav.popBackStack() })
+            }
         }
+    }
+    playing?.let { item -> key(item) { PlayerScreen(item, onClose = { playing = null }) } }
     }
 }
 

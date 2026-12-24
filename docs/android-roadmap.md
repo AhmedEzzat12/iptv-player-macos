@@ -7,8 +7,8 @@ Tick items here when they land, in the same commit.
 
 **Phone app (`android/mobile`, started 2026-12-24):** a second Android target built against the iPhone app's
 requirements (`docs/antenna-ios-requirements.md`). Its phases and decisions are in
-`docs/superpowers/specs/2026-12-24-android-phone-design.md`; its phase 1 moves the TV player logic and `Prefs` into
-shared modules, which changes `:app` too.
+`docs/superpowers/specs/2026-12-24-android-phone-design.md`; playlists, Live TV and the player work. The player logic
+and `Prefs` are now in `:player` and `:shared`, which both apps use: a playback fix goes there and reaches both.
 
 ## Usable today (end of phase 3, 2026-11-17)
 

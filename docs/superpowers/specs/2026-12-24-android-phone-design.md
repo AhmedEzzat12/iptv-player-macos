@@ -1,6 +1,6 @@
 # Antenna for Android phones: design
 
-Status: **approved direction, phase 0 started** (2026-12-24). The requirements are the iPhone app as built:
+Status: **phases 0 and 1 done; playlists, Live TV and the player usable** (2026-12-24). The requirements are the iPhone app as built:
 [`docs/antenna-ios-requirements.md`](../../antenna-ios-requirements.md) (IDs such as `PLY-21` refer to it). The Google TV
 app (`android/app`, design `2026-11-15-google-tv-design.md`) is the other Android target and shares everything below
 the UI with this one.
@@ -69,13 +69,17 @@ Everything the shared code already supports, laid out as the iPhone app does:
 
 ## Phases
 
-0. **Shell** *(started 2026-12-24)*: `:mobile` module, Material 3 theme with dynamic colour, the five tabs with
+0. **Shell** *(done 2026-12-24)*: `:mobile` module, Material 3 theme with dynamic colour, the five tabs with
    their own back stacks and re-tap behaviour, Settings destination, launcher icon. Builds in `check-build.sh`.
-1. **Extract** `:player` and `:shared` from `:app`; the TV app switches to them with no behaviour change (TV unit
-   tests, `assembleDebug`, the emulator smoke run from the TV handover). Removes the phone's interim service wiring.
-2. **Library screens**: onboarding and playlist editor, Home, Live TV list, Movies/Shows grids and pages, Search.
-3. **Player**: the touch player (iPhone layout, gestures, orientation), mini player, MediaSession.
-4. **Settings** panes for the first build.
+1. **Extract** *(done 2026-12-24)*: `:player` and `:shared` out of `:app`, and both apps use them. Checked on the TV
+   emulator against the build from before.
+2. **Library screens** *(in progress)*: done: onboarding, the playlist editor (M3U link or file, Xtream, Stalker,
+   connection test) and the Live TV list (filter, categories, favourites, recent, rename, hide, programmes and
+   catch-up). To do: Home, Movies/Shows grids and pages, Search; on Live TV the source picker, category browser, sort,
+   custom groups and reminders; extra guide URLs, time shift and per-playlist refresh in the editor.
+3. **Player** *(in progress)*: done: the touch player (gestures, rotation, tracks, speed, aspect, sleep timer, failover
+   and the error card). To do: mini player, background audio with its notification, statistics.
+4. **Settings** panes for the first build (Playlists and Hidden are done).
 
 Then, in the order a phone user would miss them: downloads (DL-*), Picture in Picture (PLY-61), reminders with exact
 alarms (fixing GAP-1 rather than copying it), Cast, mpv fallback (shared with TV), tablets (the iPad's grid guide and
