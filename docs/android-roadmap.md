@@ -5,6 +5,11 @@ Where the Google TV app (`android/`, shown as **Antenna**) stands against the ph
 Swift is the reference for every item; check `docs/android-parity.md` for deliberate differences before porting.
 Tick items here when they land, in the same commit.
 
+**Phone app (`android/mobile`, started 2026-12-24):** a second Android target built against the iPhone app's
+requirements (`docs/antenna-ios-requirements.md`). Its phases and decisions are in
+`docs/superpowers/specs/2026-12-24-android-phone-design.md`; its phase 1 moves the TV player logic and `Prefs` into
+shared modules, which changes `:app` too.
+
 ## Usable today (end of phase 3, 2026-11-17)
 
 Checked on the Google TV emulator and the owner's TCL TV (32-bit, 2.4 GB RAM) against the test kit:
