@@ -1,6 +1,6 @@
 # Antenna for Android phones: design
 
-Status: **phases 0 and 1 done; playlists, Live TV and the player usable** (2026-12-24). The requirements are the iPhone app as built:
+Status: **first-build UI complete — dark artwork-first cinema redesign** (2026-12-24). The requirements are the iPhone app as built:
 [`docs/antenna-ios-requirements.md`](../../antenna-ios-requirements.md) (IDs such as `PLY-21` refer to it). The Google TV
 app (`android/app`, design `2026-11-15-google-tv-design.md`) is the other Android target and shares everything below
 the UI with this one.
@@ -9,7 +9,7 @@ the UI with this one.
 
 | Question | Decision | Consequence |
 |---|---|---|
-| Visual language | **Plain Material 3 / Material You** | Standard Android components and conventions, dynamic colour from the wallpaper (Android 12+), following the system's light/dark setting. Marquee TV (`docs/design-system`) stays TV-only. iPhone layouts are the reference for *what* is on each screen, not for how it's styled. |
+| Visual language | **Dark artwork-first cinema** *(updated 2026-12-24; replaces plain Material You)* | Obsidian canvas (`#09090D`), ambient color washes extracted from artwork (`ArtworkPalette` in `:core`), hairline borders, floating dark capsule bottom bar, zero fake Liquid Glass sheen. Dark by default with optional "Follow system appearance" and the 7 Apple accent colors (APP-3, APP-4). Marquee TV (`docs/design-system`) stays TV-only. |
 | Package and listing | **Same package `app.antenna.player`, one Play listing** | New module `:mobile`, same `applicationId` (`.debug` / `.scratch` suffixes for test copies, as on TV). Play serves the TV build to TVs and the phone build to phones. A phone build and a TV build can't be installed side by side on one device. |
 | Shared player logic | **Extract into `:player`; the TV app uses it too** | One playback engine for both apps (phase 1). The TV app is re-checked after the move. |
 | First usable build | **What the TV app has today** | See "First build" below. Downloads, PiP, Cast, reminders, sync and AI come after. |
@@ -69,17 +69,21 @@ Everything the shared code already supports, laid out as the iPhone app does:
 
 ## Phases
 
-0. **Shell** *(done 2026-12-24)*: `:mobile` module, Material 3 theme with dynamic colour, the five tabs with
-   their own back stacks and re-tap behaviour, Settings destination, launcher icon. Builds in `check-build.sh`.
+0. **Shell** *(done 2026-12-24)*: `:mobile` module, dark cinema theme with ambient artwork palette and 7 accents, floating
+   capsule tab bar with per-tab nested back stacks and re-tap behaviour, Settings destination, launcher icon. Builds in `check-build.sh`.
 1. **Extract** *(done 2026-12-24)*: `:player` and `:shared` out of `:app`, and both apps use them. Checked on the TV
    emulator against the build from before.
-2. **Library screens** *(in progress)*: done: onboarding, the playlist editor (M3U link or file, Xtream, Stalker,
-   connection test) and the Live TV list (filter, categories, favourites, recent, rename, hide, programmes and
-   catch-up). To do: Home, Movies/Shows grids and pages, Search; on Live TV the source picker, category browser, sort,
-   custom groups and reminders; extra guide URLs, time shift and per-playlist refresh in the editor.
-3. **Player** *(in progress)*: done: the touch player (gestures, rotation, tracks, speed, aspect, sleep timer, failover
-   and the error card). To do: mini player, background audio with its notification, statistics.
-4. **Settings** panes for the first build (Playlists and Hidden are done).
+2. **Library screens** *(done 2026-12-24)*: onboarding, playlist editor (M3U link or file, Xtream, Stalker, connection
+   test), Live TV (On Now strip, filter, sort, source picker, category browser, favourites, recent, rename, hide,
+   programmes and catch-up), Home (swipeable hero carousel + ambient wash, Continue Watching, Up Next, On Now,
+   Recently Added, Top Rated, Favorites), Movies/Shows browse (grouped category chips, Categories organizer, sort,
+   paged poster grid), Movie & Series detail pages (ambient hero, Cast, About, seasons, episode cards), Search
+   (recent searches, discovery shelves, multi-kind results). Still to add later: custom groups, reminders, extra guide
+   URLs and time shift in the editor.
+3. **Player** *(first build done 2026-12-24)*: touch player with gradient scrims, gestures, rotation, tracks, speed,
+   aspect, sleep timer, failover/reconnect, channel zap banner, Up Next countdown card, and Episodes drawer. To do:
+   mini player, background audio notification, statistics.
+4. **Settings** *(done 2026-12-24)*: Playlists, Hidden, Playback, Guide & Library, Metadata, Appearance, and About.
 
 Then, in the order a phone user would miss them: downloads (DL-*), Picture in Picture (PLY-61), reminders with exact
 alarms (fixing GAP-1 rather than copying it), Cast, mpv fallback (shared with TV), tablets (the iPad's grid guide and
@@ -87,11 +91,6 @@ sidebar), sync, AI features.
 
 ## Open questions
 
-- **Colour policy** (`mobile/…/ui/AntennaTheme.kt`, `antennaColorScheme`). Today: the wallpaper's dynamic colours
-  wherever they exist, Antenna's cyan scheme only before Android 12. Material You means Antenna's own colour disappears
-  on most phones. Options: keep it so; or a Settings → Appearance choice "Use wallpaper colours" (the counterpart of
-  the iPhone's accent picker, APP-4) with the seven Apple accents as the alternative; or always dark like the Apple
-  apps' default (APP-3) while still taking dynamic hues.
 - **Tablets.** The iPad has the guide grid and a sidebar; the first build is phone layouts only, stretched on tablets.
 
 ## Testing

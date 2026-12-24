@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Only the window shown while launching; Compose draws the Material 3 theme (ui/AntennaTheme.kt). -->
-    <style name="Theme.Antenna" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Dark launch window eliminates white flash before Compose draws the Antenna Cinema theme. -->
+    <style name="Theme.Antenna" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#09090D</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tuner.core.models.CategoryNameStyle
 import app.tuner.core.skip.SkipMode
+import app.tuner.data.VODSort
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -26,9 +28,19 @@ class Prefs(context: Context) {
     var skipSegmentsRaw by string("skipSegments", SkipMode.BUTTON.raw)
     val skipSegments: SkipMode get() = SkipMode.of(skipSegmentsRaw) ?: SkipMode.BUTTON
 
+    // Appearance (phone; Apple: accent, followSystemAppearance)
+    var accentRaw by string("accent", "cyan")
+    var followSystemAppearance by bool("followSystemAppearance", false)
+
     // Guide & Library
     var liveRefreshHours by int("liveRefreshHours", 6)
     var vodRefreshHours by int("vodRefreshHours", 24)
+    var showChannelNumbers by bool("showChannelNumbers", false)
+    var metadataEnabled by bool("metadataEnabled", true)
+    var categoryNameStyleRaw by string("categoryNameStyle", CategoryNameStyle.AUTOMATIC.raw)
+    val categoryNameStyle: CategoryNameStyle get() = CategoryNameStyle.of(categoryNameStyleRaw) ?: CategoryNameStyle.AUTOMATIC
+    var vodSortRaw by string("vodSort", VODSort.ADDED.name)
+    val vodSort: VODSort get() = VODSort.entries.firstOrNull { it.name == vodSortRaw } ?: VODSort.ADDED
     /** Recent searches, newest first (stored one per line; Apple: `recentSearches`). */
     var recentSearchesRaw by string("recentSearches", "")
     var recentSearches: List<String>

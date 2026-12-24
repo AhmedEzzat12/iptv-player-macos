@@ -1,30 +1,33 @@
 package app.tuner.mobile.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -67,70 +70,142 @@ internal fun rememberSources(): State<List<Source>?> {
     }
 }
 
-/** A page pushed over the tabs: a title and a way back. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A pushed page over the tabs (Settings, Playlists, Editor): sleek dark cinema top bar and obsidian canvas. */
 @Composable
-internal fun PushedPage(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}, content: @Composable (Modifier) -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                },
-                actions = { actions() },
+internal fun PushedPage(
+    title: String,
+    onBack: () -> Unit,
+    actions: @Composable () -> Unit = {},
+    content: @Composable (Modifier) -> Unit,
+) {
+    val palette = AntennaPalette.colors
+    Column(Modifier.fillMaxSize().background(palette.canvas)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CinemaCircleButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                onClick = onBack,
+                size = 38.dp,
+                tint = palette.inkPrimary,
+                container = palette.surface2,
+                borderColor = palette.hairline,
             )
-        },
-    ) { padding -> content(Modifier.padding(padding)) }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.inkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                actions()
+            }
+        }
+        HorizontalDivider(thickness = 0.5.dp, color = palette.hairline)
+        content(Modifier.weight(1f).fillMaxWidth())
+    }
 }
 
-/** An empty page's message, with at most one thing to do about it. */
+/** An empty page's message, with at most one cinema pill action. */
 @Composable
-internal fun EmptyState(title: String, detail: String? = null, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+internal fun EmptyState(
+    title: String,
+    detail: String? = null,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
+    val palette = AntennaPalette.colors
     Column(
-        // Scrolls so that pulling to refresh works on an empty list too.
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 32.dp, vertical = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        detail?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
-        action?.let { Button(onClick = onAction) { Text(it) } }
+        Text(title, style = MaterialTheme.typography.titleLarge, color = palette.inkPrimary, textAlign = TextAlign.Center)
+        detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = palette.inkSecondary, textAlign = TextAlign.Center) }
+        action?.let {
+            Spacer(Modifier.height(6.dp))
+            CinemaPrimaryButton(text = it, onClick = onAction)
+        }
     }
 }
 
 internal data class SheetAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
-/** A long press's menu (channels, categories). */
+/** Dark cinema modal action sheet for long-press menus (channels, categories, titles, episodes). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ActionSheet(title: String, actions: List<SheetAction>, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    val palette = AntennaPalette.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surface1,
+        contentColor = palette.inkPrimary,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = palette.inkPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = palette.hairline, modifier = Modifier.padding(vertical = 4.dp))
         actions.forEach { action ->
             ListItem(
-                headlineContent = { Text(action.label) },
-                leadingContent = { Icon(action.icon, null) },
+                headlineContent = { Text(action.label, color = palette.inkPrimary, style = MaterialTheme.typography.bodyLarge) },
+                leadingContent = { Icon(action.icon, null, tint = palette.inkSecondary, modifier = Modifier.size(22.dp)) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth().clickable { onDismiss(); action.onClick() },
             )
         }
-        Box(Modifier.padding(8.dp))
+        Spacer(Modifier.height(20.dp))
     }
 }
 
 @Composable
-internal fun RenameDialog(title: String, current: String, original: String, onRename: (String?) -> Unit, onDismiss: () -> Unit) {
+internal fun RenameDialog(
+    title: String,
+    current: String,
+    original: String,
+    onRename: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = AntennaPalette.colors
     var name by remember { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surface2,
+        titleContentColor = palette.inkPrimary,
+        textContentColor = palette.inkSecondary,
         title = { Text(title) },
-        text = { OutlinedTextField(name, { name = it }, label = { Text("Name") }, placeholder = { Text(original) }, singleLine = true) },
-        confirmButton = {
-            // An empty name, or the provider's own, means no alias.
-            TextButton(onClick = { onRename(name.trim().takeIf { it.isNotEmpty() && it != original }); onDismiss() }) { Text("Save") }
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Name") },
+                placeholder = { Text(original) },
+                singleLine = true,
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = {
+            TextButton(onClick = { onRename(name.trim().takeIf { it.isNotEmpty() && it != original }); onDismiss() }) {
+                Text("Save", color = palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = palette.inkSecondary) }
+        },
     )
 }
