@@ -19,6 +19,8 @@ struct MovieDetailView: View {
     @ViewState private var progress: WatchProgress?
     @ViewState private var isFavorite = false
     @ViewState private var viewHeight: CGFloat = 720
+    /// The page's tint, from its artwork.
+    @ViewState private var ambient: Color?
 
     init(movie: Movie) {
         _movie = ViewState(initialValue: movie)
@@ -48,6 +50,7 @@ struct MovieDetailView: View {
                     rating: VODEnrichment.rating(provider: movie.rating, metadata: info),
                     genres: VODEnrichment.genres(provider: movie.genre, metadata: info),
                     plot: plot,
+                    ambient: ambient,
                     height: VODMetrics.detailHeroHeight(for: viewHeight)
                 ) {
                     ViewThatFits(in: .horizontal) {
@@ -89,7 +92,9 @@ struct MovieDetailView: View {
                 .padding(.top, 22)
                 .padding(.bottom, 48)
             }
+            .background(alignment: .top) { AmbientWash(color: ambient, heroHeight: VODMetrics.detailHeroHeight(for: viewHeight)) }
         }
+        .ambientColor($ambient, from: [info?.backdropURL, movie.backdropURL, movie.posterURL, info?.posterURL])
         .ignoresSafeArea(edges: .top)
         .tracksPageScrolling()
         .background(VODTheme.background)
@@ -344,26 +349,19 @@ struct VODDetailHeader<Actions: View>: View {
     var rating: VODRating?
     var genres: [String] = []
     var plot: String?
+    var ambient: Color?
     let height: CGFloat
     @ViewBuilder var actions: () -> Actions
     @Environment(\.tunerCompact) private var compact
+    @Environment(\.colorScheme) private var pageScheme
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             VODBackdropArtwork(title: title, backdropURLs: backdropURLs, fallbackURL: posterURL, symbol: symbol)
                 .vodBackgroundExtension()
 
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.45), location: 0),
-                    .init(color: .clear, location: 0.22),
-                    .init(color: .black.opacity(0.35), location: 0.55),
-                    .init(color: .black.opacity(0.92), location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .leading, endPoint: UnitPoint(x: 0.7, y: 0.5))
+            LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .leading, endPoint: UnitPoint(x: 0.7, y: 0.5))
+            HeroScrim(color: ambient, pageScheme: pageScheme)
 
             HStack(alignment: .bottom, spacing: 28) {
                 // Narrow screens: no poster beside the text (the backdrop fills the hero, as in the TV app).
@@ -389,7 +387,7 @@ struct VODDetailHeader<Actions: View>: View {
                     VODTitleArtwork(
                         title: title,
                         logoURL: logoURL,
-                        fontSize: compact ? 30 : 38,
+                        fontSize: compact ? 27 : 35,
                         maxLogoWidth: compact ? 300 : 420,
                         maxLogoHeight: min(120, max(70, height * 0.2)),
                         showsTitleUnderLogo: true
@@ -442,7 +440,6 @@ struct VODDetailHeader<Actions: View>: View {
         .frame(maxWidth: .infinity)
         .clipped()
         .environment(\.colorScheme, .dark)
-        .overlay(alignment: .bottom) { VODTheme.heroBottomFade }
     }
 }
 

@@ -18,9 +18,7 @@ struct MobileRootView: View {
         @Bindable var model = model
         TabView(selection: tabSelection) {
             Tab("Home", systemImage: "house", value: SidebarItem.home) {
-                // The hero's artwork runs up under the status bar, as in the TV app.
-                // (Only once there's a library: the Welcome screen keeps clear of the status bar.)
-                section(.home) { HomeView().ignoresSafeArea(edges: model.hasSources ? .top : []) }
+                section(.home) { HomeView() }
             }
             Tab("Live TV", systemImage: "dot.radiowaves.left.and.right", value: SidebarItem.liveTV) {
                 section(.liveTV) { LiveTVView() }
@@ -46,6 +44,13 @@ struct MobileRootView: View {
         // iPad: a top tab bar that can open as a sidebar. iPhone: a plain tab bar (the adaptable style left a
         // sidebar handle on the screen's left edge).
         .modifier(TabStyleForWidth(compact: phoneLayout))
+        .accessibilityHidden(model.showsOnboarding)
+        .overlay {
+            if model.showsOnboarding {
+                OnboardingView { showSettings = true }
+                    .transition(.opacity)
+            }
+        }
         // The persistent player sits above the tabs (one engine view per slot, moved between presentations).
         .overlay {
             GeometryReader { proxy in
@@ -97,6 +102,8 @@ struct MobileRootView: View {
                             } label: {
                                 Image(systemName: model.activeDownloadCount > 0 ? "arrow.down.circle.fill" : "arrow.down.circle")
                             }
+                            // White: the bar's buttons sit on artwork, where the accent colour clashes.
+                            .tint(.white)
                             .accessibilityLabel("Downloads")
                         }
                     }
@@ -104,6 +111,7 @@ struct MobileRootView: View {
                         Button { showSettings = true } label: {
                             Image(systemName: "gearshape")
                         }
+                        .tint(.white)
                         .accessibilityLabel("Settings")
                     }
                 }

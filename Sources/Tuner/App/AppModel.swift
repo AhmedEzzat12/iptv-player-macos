@@ -113,6 +113,10 @@ final class AppModel {
     /// True while sources are still loading, so views don't flash the Welcome screen.
     var hasSources: Bool { !sourcesLoaded || !sources.isEmpty }
     var isSyncing: Bool { !activeSyncs.isEmpty }
+    /// The first playlist, while onboarding shows it loading (until "Start Watching").
+    private(set) var onboardingSourceId: String?
+    /// Onboarding covers the window while there's no playlist, and until the first one has been set up.
+    var showsOnboarding: Bool { sourcesLoaded && (sources.isEmpty || onboardingSourceId != nil) }
     var mpvAvailable: Bool { EngineFactory.mpvAvailable }
 
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
@@ -158,13 +162,14 @@ final class AppModel {
     func start() async {
         guard !started else { return }
         started = true
+        // First, so onboarding is up straight away on a new install.
+        sources = (try? await db.sources()) ?? []
+        sourcesLoaded = true
         await applyPreferences()
         await sync.guide.setSmartMatching(prefs.aiGuideMatching)
         guideMatchingApplied = prefs.aiGuideMatching
         trackGuideMatching()
         await reloadUserData()
-        sources = (try? await db.sources()) ?? []
-        sourcesLoaded = true
         startNetworkMonitor()
         startDownloads()
 
@@ -257,6 +262,8 @@ final class AppModel {
             activeSyncs[event.sourceId] = nil
         case .failed:
             activeSyncs[event.sourceId] = nil
+            // Onboarding shows the problem itself.
+            if event.sourceId == onboardingSourceId { break }
             notify(Banner(symbol: "exclamationmark.triangle.fill", title: "Couldn't refresh \(event.sourceName)", message: event.message, isError: true))
         case .guide where event.message != nil:
             activeSyncs[event.sourceId] = event
@@ -307,11 +314,29 @@ final class AppModel {
         var s = source
         s.sortIndex = (sources.map(\.sortIndex).max() ?? -1) + 1
         let saved = s
+        if showsOnboarding { onboardingSourceId = saved.id }
         Task {
             try? await db.save(saved)
             await sync.sync(sourceId: saved.id)
         }
         if sidebarSelection == nil || sidebarSelection == .home { sidebarSelection = .liveTV }
+    }
+
+    /// "Start Watching": opens Home, or Live TV for a playlist without movies and shows.
+    func finishOnboarding() {
+        guard let source = sources.first(where: { $0.id == onboardingSourceId }) else { return }
+        sidebarSelection = source.movieCount + source.seriesCount > 0 ? .home : .liveTV
+        onboardingSourceId = nil
+    }
+
+    /// Onboarding's "Edit Details": forgets a first playlist that couldn't be loaded.
+    func cancelOnboardingSource() {
+        guard let id = onboardingSourceId else { return }
+        Task {
+            try? await db.deleteSource(id: id)
+            sources.removeAll { $0.id == id }
+            onboardingSourceId = nil
+        }
     }
 
     func updateSource(_ source: Source) {

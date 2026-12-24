@@ -20,7 +20,16 @@ enum DebugLaunch {
             if !model.sources.contains(where: { $0.url == m3u }) {
                 NSLog("TunerDebug: adding playlist %@", m3u)
                 model.addSource(Source(name: URL(string: m3u)?.host() ?? "Debug", kind: .m3u, url: m3u))
+                for _ in 0..<240 where model.showsOnboarding {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    if !model.isSyncing { model.finishOnboarding() }
+                }
             }
+        }
+        // -TunerDebugAddLink <link or message>: what onboarding's paste field would add (stays in onboarding).
+        if let text = defaults.string(forKey: "TunerDebugAddLink"), let input = ProviderInput.parse(text), input.isComplete {
+            for _ in 0..<20 where !model.sourcesLoaded { try? await Task.sleep(for: .milliseconds(250)) }
+            if model.sources.isEmpty { model.addSource(input.source()) }
         }
         // -TunerDebugBanners YES: shows sample banners (an error, one with a button), for checking their layout.
         if defaults.bool(forKey: "TunerDebugBanners") {

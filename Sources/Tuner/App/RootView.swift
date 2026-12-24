@@ -11,6 +11,7 @@ import TunerCore
 /// Window root: native sidebar + section content, with the persistent player layered in the detail column.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
     @ViewState private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
@@ -20,6 +21,13 @@ struct RootView: View {
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
         } detail: {
             DetailRoot()
+        }
+        .overlay {
+            if model.showsOnboarding {
+                OnboardingView { openSettings() }
+                    .ignoresSafeArea(edges: .top)
+                    .transition(.opacity)
+            }
         }
         // The player sits above the whole split view: NavigationSplitView columns and NavigationStack
         // destinations are separate AppKit hosting views that would otherwise cover it.
@@ -40,7 +48,7 @@ struct RootView: View {
         .onChange(of: model.player.isFullWindow) { _, full in
             withAnimation(.smooth(duration: 0.35)) { columnVisibility = full ? .detailOnly : .all }
         }
-        .toolbar(model.player.isFullWindow ? .hidden : .automatic, for: .windowToolbar)
+        .toolbar(model.player.isFullWindow || model.showsOnboarding ? .hidden : .automatic, for: .windowToolbar)
         .sheet(item: $model.sourceEditor) { request in
             SourceEditorView(request: request).environment(model)
         }

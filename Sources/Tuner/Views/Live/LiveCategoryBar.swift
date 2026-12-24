@@ -134,6 +134,8 @@ struct LiveGuideFilterBar: View {
                                startPoint: .leading, endPoint: .trailing)
             )
             .onAppear {
+                // The first chip is in view already; scrolling to it anyway doubled the row's leading margin.
+                guard model.liveScope != allScope else { return }
                 Task {
                     await Task.yield()
                     proxy.scrollTo(model.liveScope, anchor: .center)

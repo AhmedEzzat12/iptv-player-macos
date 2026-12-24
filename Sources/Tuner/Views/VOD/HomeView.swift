@@ -9,7 +9,8 @@ struct HomeView: View {
 
     var body: some View {
         if !model.hasSources {
-            WelcomeView()
+            // Onboarding covers the window.
+            VODTheme.background
         } else {
             NavigationStack(path: $path) {
                 HomeContent { path.append($0) }
@@ -40,6 +41,13 @@ private struct HomeContent: View {
     @ViewState private var recommendations: [VODRecommendationRow] = []
     /// Settings › AI › Home › Top 10 (see HomeTopTenRows.swift).
     @ViewState private var topTen = TopTenService.Rows()
+    /// The page's tint, from the featured title's artwork.
+    @ViewState private var ambient: Color?
+    @Environment(\.tunerCompact) private var compact
+
+    private var heroHeight: CGFloat {
+        compact ? VODMetrics.compactHomeHeroHeight(for: viewHeight) : VODMetrics.homeHeroHeight(for: viewHeight)
+    }
 
     private var hasHero: Bool { !library.hero.isEmpty }
 
@@ -52,7 +60,7 @@ private struct HomeContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 if hasHero {
-                    HomeHero(items: library.hero, metadata: heroMetadata, height: VODMetrics.homeHeroHeight(for: viewHeight))
+                    HomeHero(items: library.hero, metadata: heroMetadata, height: heroHeight, ambient: $ambient)
                 } else {
                     VODPageTitle(title: "Home")
                         .padding(.horizontal, VODMetrics.inset)
@@ -100,14 +108,25 @@ private struct HomeContent: View {
 
                 posterShelf("Recently Added Movies", library.recentMovies)
                 posterShelf("Recently Added Shows", library.recentSeries)
-                posterShelf("Top Rated", library.topRated)
+                if !library.topRated.isEmpty {
+                    VODShelf("Top Rated") {
+                        ForEach(library.topRated) { item in
+                            NavigationLink(value: item.route) { VODFeatureCard(item: item, width: compact ? 310 : 360) }
+                                .buttonStyle(.plain)
+                                .contextMenu { VODItemMenu(item: item, isFavorite: personal.favoriteIds.contains(item.mediaId)) }
+                        }
+                    }
+                }
                 posterShelf("Your Favorites", personal.favorites)
 
-                if loaded, isEmpty {
+                if loaded, model.sourcesLoaded, isEmpty {
                     emptyState
                 }
             }
             .padding(.bottom, 40)
+            .background(alignment: .top) {
+                if hasHero { AmbientWash(color: ambient, heroHeight: heroHeight) }
+            }
         }
         .ignoresSafeArea(edges: hasHero ? .top : [])
         .pullToSync()
@@ -257,12 +276,7 @@ private struct HomeContent: View {
     @ViewBuilder
     private var emptyState: some View {
         if model.isSyncing {
-            ContentUnavailableView {
-                Label("Getting Your Library Ready", systemImage: "arrow.triangle.2.circlepath")
-            } description: {
-                Text("Channels, movies and shows appear here as your playlists finish loading.")
-            }
-            .frame(maxWidth: .infinity, minHeight: 360)
+            HomeSkeleton()
         } else {
             ContentUnavailableView {
                 Label("Nothing Here Yet", systemImage: "sparkles.tv")
@@ -501,6 +515,45 @@ private struct HomeContent: View {
     }
 }
 
+/// Empty shelves, softly pulsing, while the first refresh fills the library.
+private struct HomeSkeleton: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ViewState private var dimmed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 34) {
+            shelf(width: VODMetrics.landscapeWidth, ratio: 16 / 9, corner: VODMetrics.landscapeCorner)
+            shelf(width: VODMetrics.posterWidth, ratio: 2 / 3, corner: VODMetrics.posterCorner)
+        }
+        .padding(.horizontal, VODMetrics.inset)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+        .opacity(dimmed ? 0.45 : 1)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) { dimmed = true }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Loading your library")
+    }
+
+    private func shelf(width: CGFloat, ratio: CGFloat, corner: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Capsule().fill(.primary.opacity(0.1)).frame(width: 170, height: 18)
+            // An overlay, so the row's full width doesn't push the page wider.
+            Color.clear.frame(height: width / ratio).overlay(alignment: .leading) {
+                HStack(spacing: VODMetrics.shelfSpacing) {
+                    ForEach(0..<8, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: corner, style: .continuous).fill(.primary.opacity(0.08))
+                            .frame(width: width, height: width / ratio)
+                    }
+                }
+                .fixedSize()
+            }
+        }
+    }
+}
+
 private struct HomeLibrary: Equatable {
     var hero: [VODItem] = []
     var recentMovies: [VODItem] = []
@@ -553,8 +606,10 @@ private struct HomeHero: View {
     /// Online metadata keyed by `VODItem.id`.
     let metadata: [String: MediaMetadata]
     let height: CGFloat
+    @Binding var ambient: Color?
 
     @Environment(\.tunerCompact) private var compact
+    @Environment(\.colorScheme) private var pageScheme
     @ViewState private var index = 0
     @ViewState private var hovering = false
     @ViewState private var scrollGate = HomeHeroScrollGate()
@@ -590,17 +645,10 @@ private struct HomeHero: View {
             }
             .vodBackgroundExtension()
 
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.4), location: 0),
-                    .init(color: .clear, location: 0.25),
-                    .init(color: .black.opacity(0.3), location: 0.55),
-                    .init(color: .black.opacity(0.92), location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            LinearGradient(colors: [.black.opacity(0.6), .clear], startPoint: .leading, endPoint: UnitPoint(x: 0.75, y: 0.5))
+            if !compact {
+                LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .leading, endPoint: UnitPoint(x: 0.7, y: 0.5))
+            }
+            HeroScrim(color: ambient, pageScheme: pageScheme)
 
             details(item, info: info)
                 .id(item.id)
@@ -625,13 +673,13 @@ private struct HomeHero: View {
         .overlay(alignment: compact ? .bottom : .bottomTrailing) {
             if items.count > 1 {
                 // Narrow screens: centred under the buttons (beside them, they'd collide).
-                dots.padding(.trailing, compact ? 0 : VODMetrics.inset).padding(.bottom, compact ? 12 : 40)
+                dots.padding(.trailing, compact ? 0 : VODMetrics.inset).padding(.bottom, compact ? 4 : 40)
             }
         }
         .clipped()
         .simultaneousGesture(swipe, including: model.prefs.swipeGestures ? .all : .subviews)
         .environment(\.colorScheme, .dark)
-        .overlay(alignment: .bottom) { VODTheme.heroBottomFade }
+        .ambientColor($ambient, from: backdrops(item) + [item.posterURL, info?.posterURL])
         .onHover { hovering = $0 }
         .onChange(of: pageIsScrolling, initial: true) { _, scrolling in scrollGate.update(scrolling: scrolling) }
         .onChange(of: items.count) { _, count in
@@ -649,7 +697,7 @@ private struct HomeHero: View {
     }
 
     private func details(_ item: VODItem, info: MediaMetadata?) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: compact ? .center : .leading, spacing: 10) {
             Text(item.kindLabel.uppercased())
                 .font(.caption.weight(.bold))
                 .tracking(1.4)
@@ -657,9 +705,10 @@ private struct HomeHero: View {
             VODTitleArtwork(
                 title: item.title,
                 logoURL: info?.logoURL,
-                fontSize: 40,
-                maxLogoWidth: 440,
-                maxLogoHeight: min(130, max(70, height * 0.22))
+                fontSize: compact ? 34 : 42,
+                maxLogoWidth: compact ? 300 : 440,
+                maxLogoHeight: min(130, max(70, height * 0.22)),
+                centered: compact
             )
             let meta = item.metadataLine
             if !meta.isEmpty {
@@ -672,28 +721,29 @@ private struct HomeHero: View {
                 Text(plot)
                     .font(.body)
                     .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(compact ? .center : .leading)
                     .lineLimit(2)
             }
             HStack(spacing: 12) {
                 Button {
                     VODActions.play(item, model: model)
                 } label: {
-                    Label("Play", systemImage: "play.fill")
+                    Label("Play", systemImage: "play.fill").frame(minWidth: compact ? 96 : nil, minHeight: compact ? 26 : nil)
                 }
                 .buttonStyle(PrimaryCapsuleButtonStyle())
 
                 NavigationLink(value: item.route) {
-                    Label("More Info", systemImage: "info.circle")
+                    Label("More Info", systemImage: "info.circle").frame(minHeight: compact ? 26 : nil)
                 }
                 .buttonStyle(GlassButtonStyle())
             }
             .padding(.top, 8)
         }
         .foregroundStyle(.white)
-        .frame(maxWidth: 480, alignment: .leading)
+        .frame(maxWidth: compact ? .infinity : 520, alignment: compact ? .center : .leading)
         .padding(.leading, VODMetrics.inset)
         .padding(.trailing, compact ? VODMetrics.inset : 0)
-        .padding(.bottom, compact ? 52 : 40)
+        .padding(.bottom, compact ? 44 : 40)
     }
 
     /// Touch screens (and the Mac's mouse, when turned on): swipe the hero sideways to change the featured title.
@@ -724,7 +774,6 @@ private struct HomeHero: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .tunerGlass(in: Capsule())
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: index)
     }
 }

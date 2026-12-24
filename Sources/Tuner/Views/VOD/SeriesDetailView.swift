@@ -37,6 +37,8 @@ struct SeriesDetailView: View {
     @ViewState private var isFavorite = false
     @ViewState private var reloadToken = 0
     @ViewState private var viewHeight: CGFloat = 720
+    /// The page's tint, from its artwork.
+    @ViewState private var ambient: Color?
 
     init(series: Series) {
         _series = ViewState(initialValue: series)
@@ -78,6 +80,7 @@ struct SeriesDetailView: View {
                     rating: VODEnrichment.rating(provider: series.rating, metadata: info),
                     genres: VODEnrichment.genres(provider: series.genre, metadata: info),
                     plot: plot,
+                    ambient: ambient,
                     height: VODMetrics.detailHeroHeight(for: viewHeight)
                 ) {
                     ViewThatFits(in: .horizontal) {
@@ -110,7 +113,9 @@ struct SeriesDetailView: View {
                 .padding(.top, 22)
                 .padding(.bottom, 48)
             }
+            .background(alignment: .top) { AmbientWash(color: ambient, heroHeight: VODMetrics.detailHeroHeight(for: viewHeight)) }
         }
+        .ambientColor($ambient, from: [info?.backdropURL, series.backdropURL, series.coverURL, info?.posterURL])
         .ignoresSafeArea(edges: .top)
         .tracksPageScrolling()
         .background(VODTheme.background)

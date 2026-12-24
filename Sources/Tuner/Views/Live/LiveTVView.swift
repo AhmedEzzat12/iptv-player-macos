@@ -14,7 +14,8 @@ struct LiveTVView: View {
         if model.hasSources {
             screen
         } else {
-            WelcomeView()
+            // Onboarding covers the window.
+            VODTheme.background
         }
     }
 
@@ -46,6 +47,7 @@ struct LiveTVView: View {
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }
+        .background(VODTheme.background)
         .navigationTitle(store.title(for: model.liveScope, model: model))
         .task {
             store.attach(model)

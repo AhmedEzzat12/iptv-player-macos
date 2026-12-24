@@ -31,7 +31,12 @@ enum VODMetrics {
 
     /// Home hero height for a given page height (~62 %, clamped).
     static func homeHeroHeight(for viewHeight: CGFloat) -> CGFloat {
-        min(max(viewHeight * 0.62, 380), 560)
+        min(max(viewHeight * 0.68, 400), 680)
+    }
+
+    /// iPhone: a tall poster of a hero, with the first shelf's title peeking out below it.
+    static func compactHomeHeroHeight(for viewHeight: CGFloat) -> CGFloat {
+        min(max(viewHeight * 0.74, 460), 700)
     }
 }
 
@@ -43,13 +48,6 @@ enum VODTheme {
             ? NSColor(srgbRed: 0.06, green: 0.06, blue: 0.065, alpha: 1)
             : .windowBackgroundColor
     })
-
-    /// Soft fade from a hero into the page background (applied outside the hero's forced dark scheme).
-    static var heroBottomFade: some View {
-        LinearGradient(colors: [.clear, background], startPoint: .top, endPoint: .bottom)
-            .frame(height: 28)
-            .allowsHitTesting(false)
-    }
 }
 
 // MARK: - Item & routes
@@ -517,6 +515,8 @@ struct VODTitleArtwork: View {
     var maxLogoHeight: CGFloat = 110
     /// Also show `title` as text under the logo, so the playlist's own name stays visible (detail pages).
     var showsTitleUnderLogo = false
+    /// Centred on iPhone's Home, leading everywhere else.
+    var centered = false
 
     @ViewState private var logo: NSImage?
 
@@ -524,14 +524,14 @@ struct VODTitleArtwork: View {
         Group {
             if let logo, logo.size.width > 0, logo.size.height > 0 {
                 let size = fittedSize(logo.size)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: centered ? .center : .leading, spacing: 8) {
                     // Up to the fitted size, but never wider than the space offered: a fixed width wider than an
                     // iPhone pushed the Home hero (and the whole page) past the screen's edge.
                     Image(nsImage: logo)
                         .resizable()
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: size.width, maxHeight: size.height, alignment: .leading)
+                        .frame(maxWidth: size.width, maxHeight: size.height, alignment: centered ? .center : .leading)
                         .shadow(color: .black.opacity(0.45), radius: 12)
                         .accessibilityRemoveTraits(.isImage)
                         .accessibilityLabel(title)
@@ -547,7 +547,8 @@ struct VODTitleArtwork: View {
                 .transition(.opacity)
             } else {
                 Text(title)
-                    .font(.system(size: fontSize, weight: .bold))
+                    .font(.tunerDisplay(fontSize))
+                    .multilineTextAlignment(centered ? .center : .leading)
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                     .shadow(color: .black.opacity(0.35), radius: 8)
@@ -1033,6 +1034,8 @@ struct VODOnNowCard: View {
     let channel: Channel
     let program: Program?
     var width: CGFloat = VODMetrics.landscapeWidth
+    /// The logo's own colour, so each channel's card looks like that channel.
+    @ViewState private var tint: Color?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -1042,6 +1045,7 @@ struct VODOnNowCard: View {
         .hoverLift()
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .ambientColor($tint, from: [channel.logoURL])
     }
 
     private func card(now: Date) -> some View {
@@ -1049,7 +1053,13 @@ struct VODOnNowCard: View {
         let icon = current?.iconURL?.nilIfEmpty
         return Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
-            .background(VODPalette.gradient(for: channel.displayName, brightness: 0.34))
+            .background {
+                if let tint {
+                    LinearGradient(colors: [tint, tint.opacity(0.35)], startPoint: .topLeading, endPoint: .bottomTrailing).background(.black)
+                } else {
+                    VODPalette.gradient(for: channel.displayName, brightness: 0.34)
+                }
+            }
             .overlay {
                 if let icon {
                     RemoteImage(url: icon) { Color.clear }
@@ -1118,6 +1128,62 @@ struct VODCompactLabelStyle: LabelStyle {
             configuration.icon.imageScale(.small)
             configuration.title
         }
+    }
+}
+
+/// Wide card for a title worth stopping at (Top Rated): the poster in full on its own blurred colours, with the rating,
+/// genre and plot beside it. Needs only a poster, since many providers send no backdrops.
+struct VODFeatureCard: View {
+    let item: VODItem
+    var width: CGFloat = 340
+
+    private static let height: CGFloat = 184
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            RemoteImage(url: item.posterURL) { VODArtworkPlaceholder(title: item.title, symbol: item.placeholderSymbol) }
+                .frame(width: (Self.height - 28) * 2 / 3, height: Self.height - 28)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .shadow(color: .black.opacity(0.4), radius: 10, y: 5)
+            VStack(alignment: .leading, spacing: 5) {
+                if let rating = item.rating {
+                    Label(VODFormat.rating(rating), systemImage: "star.fill")
+                        .labelStyle(VODCompactLabelStyle())
+                        .font(.callout.weight(.bold))
+                        .foregroundStyle(.yellow)
+                }
+                Text(item.title)
+                    .font(.headline)
+                    .lineLimit(2)
+                let details = [item.year, VODFormat.genres(item.genre, max: 1)].compactMap { $0 }.joined(separator: " · ")
+                if !details.isEmpty {
+                    Text(details).font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                }
+                if let plot = item.plot {
+                    Text(plot).font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(4).padding(.top, 2)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(.white)
+        .padding(14)
+        .frame(width: width, height: Self.height)
+        .background {
+            ZStack {
+                if let poster = item.posterURL {
+                    BakedBlurArtwork(url: poster) { VODPalette.gradient(for: item.title) }.scaleEffect(1.4)
+                } else {
+                    VODPalette.gradient(for: item.title)
+                }
+                Color.black.opacity(0.5)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08)) }
+        .hoverLift(scale: 1.03)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1290,7 +1356,7 @@ struct VODPageTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(.system(size: 34, weight: .bold))
+                .font(.tunerDisplay(30))
             if let subtitle {
                 Text(subtitle)
                     .font(.title3)
