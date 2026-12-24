@@ -1,4 +1,4 @@
-package app.tuner.tv.ui
+package app.tuner.player
 
 import app.tuner.core.models.Channel
 import app.tuner.core.models.Episode

@@ -12,7 +12,7 @@ import app.tuner.core.models.ContinueWatchingItem
 import app.tuner.core.models.MediaKind
 import app.tuner.tv.MainActivity
 import app.tuner.tv.TunerApplication
-import app.tuner.tv.ui.PlaybackItem
+import app.tuner.player.PlaybackItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

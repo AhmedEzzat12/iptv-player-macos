@@ -1,4 +1,4 @@
-package app.tuner.tv.ui
+package app.tuner.shared
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
-import app.tuner.tv.app
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -31,7 +30,7 @@ class ScreenMemory {
 /** A screen's state that starts from what it last showed (`ScreenMemory`) and is remembered there as it changes. */
 @Composable
 fun <T : Any> rememberScreenState(key: String, initial: () -> T): MutableState<T> {
-    val memory = LocalContext.current.app.screens
+    val memory = LocalContext.current.antenna.screens
     val state = remember(key) { mutableStateOf<T>(memory.get<T>(key) ?: initial()) }
     LaunchedEffect(key) { snapshotFlow { state.value }.collect { memory[key] = it } }
     return state

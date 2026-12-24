@@ -82,13 +82,13 @@ import app.tuner.tv.designsystem.marqueeControlColors
 import app.tuner.tv.ui.FocusBleed
 import app.tuner.tv.ui.ItemMenu
 import app.tuner.tv.ui.MenuAction
-import app.tuner.tv.ui.PlaybackItem
+import app.tuner.player.PlaybackItem
 import app.tuner.tv.ui.RenameDialog
 import app.tuner.tv.ui.TvDialog
 import app.tuner.tv.ui.bleedStart
 import app.tuner.tv.ui.focusWhenReady
 import app.tuner.tv.ui.initialFocus
-import app.tuner.tv.ui.rememberScreenState
+import app.tuner.shared.rememberScreenState
 import app.tuner.tv.ui.rememberedFocus
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay

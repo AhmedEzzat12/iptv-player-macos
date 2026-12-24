@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Tuner"
-include(":core", ":data", ":player", ":app", ":mobile")
+include(":core", ":data", ":shared", ":player", ":app", ":mobile")

@@ -58,6 +58,7 @@ kotlin {
 
 dependencies {
     implementation(project(":data"))
+    implementation(project(":shared"))
     implementation(project(":player"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
@@ -69,11 +70,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.media3.exoplayer)
-    implementation(libs.media3.hls)
-    implementation(libs.media3.okhttp)
-    implementation(libs.media3.ui)
-    implementation(libs.media3.session)
     implementation(libs.tvprovider)
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)

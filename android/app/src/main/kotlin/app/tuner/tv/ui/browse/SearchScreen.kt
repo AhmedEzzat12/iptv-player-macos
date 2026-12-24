@@ -46,7 +46,7 @@ import app.tuner.tv.designsystem.pinnedToTop
 import app.tuner.tv.ui.BelowTabBar
 import app.tuner.tv.ui.ChannelMenu
 import app.tuner.tv.ui.LocalTabBar
-import app.tuner.tv.ui.PlaybackItem
+import app.tuner.player.PlaybackItem
 import app.tuner.tv.ui.ShelfPage
 import app.tuner.tv.ui.TitleMenu
 import app.tuner.tv.ui.TitleRef

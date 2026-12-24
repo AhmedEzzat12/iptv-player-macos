@@ -65,12 +65,12 @@ import app.tuner.tv.ui.BelowTabBar
 import app.tuner.tv.ui.ChannelMenu
 import app.tuner.tv.ui.ItemMenu
 import app.tuner.tv.ui.MenuAction
-import app.tuner.tv.ui.PlaybackItem
+import app.tuner.player.PlaybackItem
 import app.tuner.tv.ui.ShelfPage
 import app.tuner.tv.ui.TitleMenu
 import app.tuner.tv.ui.TitleRef
 import app.tuner.tv.ui.initialFocus
-import app.tuner.tv.ui.rememberScreenState
+import app.tuner.shared.rememberScreenState
 import app.tuner.tv.ui.rememberedFocus
 import java.time.Instant
 import kotlinx.coroutines.async

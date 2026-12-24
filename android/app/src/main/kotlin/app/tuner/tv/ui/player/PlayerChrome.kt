@@ -49,7 +49,7 @@ import app.tuner.tv.designsystem.MarqueeShapes
 import app.tuner.tv.designsystem.MarqueeSizes
 import app.tuner.tv.designsystem.MarqueeTheme
 import app.tuner.tv.designsystem.marqueeGlass
-import app.tuner.tv.ui.PlaybackItem
+import app.tuner.player.PlaybackItem
 import app.tuner.tv.ui.browse.fmtClock
 import coil3.compose.AsyncImage
 import java.time.Instant

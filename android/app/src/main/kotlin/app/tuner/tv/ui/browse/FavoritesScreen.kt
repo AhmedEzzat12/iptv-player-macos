@@ -21,11 +21,11 @@ import app.tuner.tv.designsystem.MarqueePosterCard
 import app.tuner.tv.designsystem.MarqueeShelf
 import app.tuner.tv.designsystem.PosterGutter
 import app.tuner.tv.ui.ChannelMenu
-import app.tuner.tv.ui.PlaybackItem
+import app.tuner.player.PlaybackItem
 import app.tuner.tv.ui.ShelfPage
 import app.tuner.tv.ui.TitleMenu
 import app.tuner.tv.ui.TitleRef
-import app.tuner.tv.ui.rememberScreenState
+import app.tuner.shared.rememberScreenState
 import java.time.Instant
 
 /**

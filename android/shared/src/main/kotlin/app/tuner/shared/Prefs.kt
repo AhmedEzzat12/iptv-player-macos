@@ -1,4 +1,4 @@
-package app.tuner.tv
+package app.tuner.shared
 
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -9,7 +9,7 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 /**
- * The TV app's settings. Same names and defaults as the Apple app's Preferences.swift where the setting exists there;
+ * The Android apps' settings (TV and phone). Same names and defaults as the Apple app's Preferences.swift where the setting exists there;
  * backed by SharedPreferences and observable from Compose (reads are state reads).
  */
 class Prefs(context: Context) {
