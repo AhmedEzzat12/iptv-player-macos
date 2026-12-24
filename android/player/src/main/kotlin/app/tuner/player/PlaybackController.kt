@@ -169,9 +169,10 @@ class PlaybackController(
         return if (path.endsWith(".m3u8") || path.contains("/hls/")) {
             HlsMediaSource.Factory(factory).setAllowChunklessPreparation(true).createMediaSource(mediaItem)
         } else {
-            // IPTV TS often starts mid-GOP.
-            val extractors = DefaultExtractorsFactory().setTsExtractorFlags(
-                DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
+            // IPTV TS often starts mid-GOP. Not FLAG_DETECT_ACCESS_UNITS: on streams that mark their frames (the standard
+            // requires it) it handed the decoder each frame in two pieces, and strict decoders froze on the first
+            // picture while the sound, and so the watchdog, went on.
+            val extractors = DefaultExtractorsFactory().setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
             ProgressiveMediaSource.Factory(factory, extractors).createMediaSource(mediaItem)
         }
     }
