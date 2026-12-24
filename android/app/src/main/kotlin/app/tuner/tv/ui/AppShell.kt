@@ -36,11 +36,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import app.tuner.core.models.CategoryKind
 import app.tuner.player.PlaybackItem
 import app.tuner.tv.app
-import app.tuner.tv.designsystem.LocalMarqueeBackdrop
 import app.tuner.tv.designsystem.MarqueeDimens
 import app.tuner.tv.designsystem.MarqueeTheme
-import app.tuner.tv.designsystem.marqueeBackdropSource
-import app.tuner.tv.designsystem.rememberMarqueeBackdrop
 import app.tuner.tv.integration.HomeChannel
 import app.tuner.tv.integration.WatchNext
 import app.tuner.tv.ui.browse.FavoritesScreen
@@ -128,14 +125,12 @@ fun AppShell() {
         repeat(12) { withFrameNanos { }; if (contentHasFocus) return@LaunchedEffect }
         contentFocus.focusWhenReady()
     }
-    val pageBackdrop = rememberMarqueeBackdrop()
-    val tabBarActive = playing == null && stack.isEmpty() && (bar.hasFocus || !bar.pageScrolled)
     androidx.compose.runtime.CompositionLocalProvider(LocalFocusMemory provides focusMemory, LocalTabBar provides bar) { Box(Modifier.fillMaxSize()) {
         // Not drawn under the full-screen player (it was composited on every frame behind the video). A draw-time alpha
         // keeps the pages composed and focusable, so closing the player returns to the same card.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (playing != null) 0f else 1f }) {
             Box(
-                Modifier.fillMaxSize().marqueeBackdropSource(pageBackdrop, active = tabBarActive).background(MarqueeTheme.colors.bg)
+                Modifier.fillMaxSize().background(MarqueeTheme.colors.bg)
                     // Up with nothing above it on the page goes to the tab bar.
                     .onKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown || e.key != Key.DirectionUp) false
@@ -192,10 +187,8 @@ fun AppShell() {
                     } else if (page != null) returningFromPage = true
                 }
             }
-            androidx.compose.runtime.CompositionLocalProvider(LocalMarqueeBackdrop provides pageBackdrop) {
-                TabBar(selected, enabled = playing == null && stack.isEmpty(), tabFocus, ::choose, onDown = { runCatching { contentFocus.requestFocus() } },
-                    Modifier.align(Alignment.TopCenter).padding(top = MarqueeDimens.safeY))
-            }
+            TabBar(selected, enabled = playing == null && stack.isEmpty(), tabFocus, ::choose, onDown = { runCatching { contentFocus.requestFocus() } },
+                Modifier.align(Alignment.TopCenter).padding(top = MarqueeDimens.safeY))
         }
         playing?.let { item ->
             // A new title (e.g. from Google TV's Continue watching row) restarts the player rather than being ignored.

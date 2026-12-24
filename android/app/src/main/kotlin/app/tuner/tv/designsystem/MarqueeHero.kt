@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -102,19 +101,13 @@ private const val SYNOPSIS_CHARS = 320
 @Composable
 fun MarqueeHero(artKey: String, backdrop: String?, poster: String?, modifier: Modifier = Modifier, overlay: @Composable BoxScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     val reduced = MarqueeTheme.motion.reduced
-    val heroBackdrop = rememberMarqueeBackdrop()
     Box(modifier.fillMaxWidth().height(MarqueeSizes.hero)) {
-        // Each title's art keeps its own cached layer, so a dissolve only changes two layers' alpha; the wrapper
-        // exposes it to floating Liquid Glass buttons over the hero.
-        Box(Modifier.fillMaxSize().marqueeBackdropSource(heroBackdrop)) {
-            Crossfade(Triple(artKey, backdrop, poster), animationSpec = if (reduced) snap() else tween(MarqueeMotion.HERO_FADE_MS), label = "hero") { (_, b, p) -> HeroArt(b, p) }
-        }
-        CompositionLocalProvider(LocalMarqueeBackdrop provides heroBackdrop) {
-            MarqueeOnArt {
-                Column(Modifier.align(Alignment.BottomStart).padding(start = MarqueeDimens.safeX, end = MarqueeDimens.safeX, bottom = MarqueeSizes.heroTextBottom),
-                    Arrangement.spacedBy(MarqueeDimens.space5), content = content)
-                overlay()
-            }
+        // Each title's art keeps its own cached layer, so a dissolve only changes two layers' alpha.
+        Crossfade(Triple(artKey, backdrop, poster), animationSpec = if (reduced) snap() else tween(MarqueeMotion.HERO_FADE_MS), label = "hero") { (_, b, p) -> HeroArt(b, p) }
+        MarqueeOnArt {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = MarqueeDimens.safeX, end = MarqueeDimens.safeX, bottom = MarqueeSizes.heroTextBottom),
+                Arrangement.spacedBy(MarqueeDimens.space5), content = content)
+            overlay()
         }
     }
 }

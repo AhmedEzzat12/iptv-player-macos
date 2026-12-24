@@ -15,9 +15,6 @@ Visual tokens, typography, spacing, focus engine and components follow `docs/des
   `live` `#FF5A4F`); light theme tokens are built and previewed (`MarqueeTheme`).
 - Type: system sans (Roboto/Google Sans) mapped to Marquee's 9-step scale (`hero` 44/48 down to `overline` 12/16),
   sentence case everywhere except `overline` and badges.
-- **Liquid Glass floating chrome**: top tab bar pills, resting buttons, dialogs and floating player overlays use
-  `marqueeGlass` (live backdrop blur on API 31+ with subtle saturation boost, translucent fallback on API 28–30,
-  convex inner lens sheen and a curved specular rim), morphing into solid `focus-surface` when focused.
 - **Focus**: cards scale to 1.08 with drop shadow and top-left sheen (no border); controls scale to 1.05 and rows to
   1.02 with `focus-surface`/`on-focus` fill, animated on Marquee's 220 ms curve (instant under Reduce Motion). Press
   scales to 0.96 for 90 ms. On every navigation, focus lands on the primary element; returning Back restores focus to

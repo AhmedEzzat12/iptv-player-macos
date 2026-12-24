@@ -48,7 +48,6 @@ import app.tuner.tv.designsystem.MarqueeOpacity
 import app.tuner.tv.designsystem.MarqueeShapes
 import app.tuner.tv.designsystem.MarqueeSizes
 import app.tuner.tv.designsystem.MarqueeTheme
-import app.tuner.tv.designsystem.marqueeGlass
 import app.tuner.player.PlaybackItem
 import app.tuner.tv.ui.browse.fmtClock
 import coil3.compose.AsyncImage
@@ -84,7 +83,7 @@ fun PlayerChrome(
                 val channel = (item as? PlaybackItem.Live)?.channel ?: (item as? PlaybackItem.Catchup)?.channel
                 if (channel?.logoURL != null) {
                     Box(Modifier.size(MarqueeSizes.playerLogoWidth, MarqueeSizes.playerLogoHeight)
-                        .marqueeGlass(MarqueeShapes.sm, tint = MarqueeDarkColors.material, darkGlass = true), contentAlignment = Alignment.Center) {
+                        .background(MarqueeDarkColors.material, MarqueeShapes.sm), contentAlignment = Alignment.Center) {
                         AsyncImage(channel.logoURL, null, Modifier.fillMaxSize().padding(MarqueeDimens.space1), contentScale = ContentScale.Fit)
                     }
                 }
@@ -196,8 +195,7 @@ fun PlayerCenterIndicator(buffering: Boolean, paused: Boolean) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
             buffering -> Spinner()
-            paused -> Box(Modifier.size(MarqueeSizes.playerSymbol).marqueeGlass(MarqueeShapes.pill, tint = c.scrim.copy(alpha = 0.50f), darkGlass = true),
-                contentAlignment = Alignment.Center) {
+            paused -> Box(Modifier.size(MarqueeSizes.playerSymbol).background(c.scrim.copy(alpha = 0.45f), MarqueeShapes.pill), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Pause, "Paused", Modifier.size(MarqueeSizes.playerIcon), tint = c.onArt)
             }
         }
@@ -209,8 +207,7 @@ fun PlayerCenterIndicator(buffering: Boolean, paused: Boolean) {
 fun PlayPauseFlash(playing: Boolean) {
     val c = MarqueeTheme.colors
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(MarqueeSizes.playerSymbol).marqueeGlass(MarqueeShapes.pill, tint = c.scrim.copy(alpha = 0.50f), darkGlass = true),
-            contentAlignment = Alignment.Center) {
+        Box(Modifier.size(MarqueeSizes.playerSymbol).background(c.scrim.copy(alpha = 0.45f), MarqueeShapes.pill), contentAlignment = Alignment.Center) {
             Icon(if (playing) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, Modifier.size(MarqueeSizes.playerIcon), tint = c.onArt)
         }
     }
