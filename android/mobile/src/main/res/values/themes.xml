@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the window shown while launching; Compose draws the Material 3 theme (ui/AntennaTheme.kt). -->
+    <style name="Theme.Antenna" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
