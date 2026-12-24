@@ -201,7 +201,7 @@ class ProviderTest {
     @Test fun xtreamRejectsBadLogin() = runBlocking {
         routes["/player_api.php"] = { json("""{"user_info":{"auth":0}}""") }
         val e = assertFailsWith<HttpException.AuthFailed> { XtreamClient(server.url("/").toString(), "u", "p").authenticate() }
-        assertEquals("Xtream login failed — check username and password", e.message)
+        assertEquals("Login failed — check username and password", e.message)
         routes["/player_api.php"] = { MockResponse(code = 403) }
         assertFailsWith<HttpException.Status> { XtreamClient(server.url("/").toString(), "u", "p").authenticate() }
         Unit

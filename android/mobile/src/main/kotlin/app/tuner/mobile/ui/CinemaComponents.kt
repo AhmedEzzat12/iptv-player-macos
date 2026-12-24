@@ -1,11 +1,14 @@
 package app.tuner.mobile.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +60,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -131,11 +135,16 @@ fun ArtworkImage(
     var candidateIndex by remember(clean) { mutableIntStateOf(0) }
     var loaded by remember(clean, candidateIndex) { mutableStateOf(false) }
     val activeUrl = clean.getOrNull(candidateIndex)
+    val fallbackAlpha by animateFloatAsState(
+        targetValue = if (loaded) 0f else 1f,
+        animationSpec = tween(180, easing = CinemaEaseOut),
+        label = "artworkFallbackAlpha",
+    )
 
     Box(modifier.background(fallbackBrush(title)), contentAlignment = Alignment.Center) {
-        if (!loaded) {
+        if (fallbackAlpha > 0f) {
             Column(
-                modifier = Modifier.padding(10.dp),
+                modifier = Modifier.padding(10.dp).graphicsLayer { alpha = fallbackAlpha },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -205,9 +214,11 @@ fun CinemaPrimaryButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interaction,
         shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.White,
@@ -216,7 +227,7 @@ fun CinemaPrimaryButton(
             disabledContentColor = Color.White.copy(alpha = 0.55f),
         ),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 0.dp),
-        modifier = modifier.height(46.dp),
+        modifier = modifier.height(46.dp).cinemaPressScale(interaction, pressedScale = 0.95f),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -233,14 +244,18 @@ fun CinemaSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        enabled = enabled,
+        interactionSource = interaction,
         shape = RoundedCornerShape(50),
         color = Color(0xB3191922),
-        contentColor = Color.White,
-        border = BorderStroke(1.dp, Color(0x2EFFFFFF)),
-        modifier = modifier.height(46.dp),
+        contentColor = if (enabled) Color.White else Color.White.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, Color(if (enabled) 0x2EFFFFFF else 0x16FFFFFF)),
+        modifier = modifier.height(46.dp).cinemaPressScale(interaction, pressedScale = 0.95f),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp),
@@ -265,13 +280,15 @@ fun CinemaCircleButton(
     container: Color = AntennaPalette.colors.floatingButton,
     borderColor: Color = Color(0x26FFFFFF),
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = CircleShape,
         color = container,
         contentColor = tint,
         border = BorderStroke(0.75.dp, borderColor),
-        modifier = modifier.size(size).semantics { this.contentDescription = contentDescription },
+        modifier = modifier.size(size).cinemaPressScale(interaction, pressedScale = 0.92f).semantics { this.contentDescription = contentDescription },
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -469,11 +486,13 @@ fun PosterCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     val palette = AntennaPalette.colors
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
+            .cinemaPressScale(interaction, pressedScale = 0.96f)
             .clip(RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
@@ -542,11 +561,13 @@ fun LandscapeCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     val palette = AntennaPalette.colors
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .width(width)
+            .cinemaPressScale(interaction, pressedScale = 0.97f)
             .clip(RoundedCornerShape(14.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Box(
@@ -606,13 +627,15 @@ fun FeatureCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     val palette = AntennaPalette.colors
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .width(width)
             .aspectRatio(16f / 9f)
+            .cinemaPressScale(interaction, pressedScale = 0.97f)
             .clip(RoundedCornerShape(16.dp))
             .border(0.75.dp, palette.hairline, RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
     ) {
         ArtworkImage(imageURLs, title, Modifier.fillMaxSize(), alignment = Alignment.TopCenter)
         Box(
@@ -678,14 +701,16 @@ fun OnNowCard(
         ),
     )
 
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .width(width)
             .aspectRatio(16f / 9f)
+            .cinemaPressScale(interaction, pressedScale = 0.97f)
             .clip(RoundedCornerShape(16.dp))
             .background(cardGradient)
             .border(0.75.dp, palette.hairline, RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
     ) {
         if (!program?.iconURL.isNullOrBlank()) {
             ArtworkImage(listOf(program.iconURL), program.title, Modifier.fillMaxSize(), showTitleFallback = false)

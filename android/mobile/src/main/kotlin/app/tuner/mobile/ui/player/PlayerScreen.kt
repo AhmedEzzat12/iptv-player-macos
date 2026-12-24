@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -55,13 +56,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -77,14 +78,15 @@ import app.tuner.mobile.ui.AntennaPalette
 import app.tuner.mobile.ui.ArtworkImage
 import app.tuner.mobile.ui.CinemaBadge
 import app.tuner.mobile.ui.CinemaChip
+import app.tuner.mobile.ui.CinemaEaseOut
 import app.tuner.mobile.ui.CinemaPrimaryButton
+import app.tuner.mobile.ui.cinemaSpring
 import app.tuner.mobile.ui.formatDuration
 import app.tuner.player.PlaybackController
 import app.tuner.player.PlaybackItem
 import app.tuner.player.VideoAspect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 private const val CONTROLS_MS = 3000L
 
@@ -114,6 +116,8 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit) {
     var zapBanner by remember { mutableStateOf<PlaybackItem.Live?>(null) }
     var lastLiveId by remember { mutableStateOf((initial as? PlaybackItem.Live)?.channel?.id) }
     val drag = remember { Animatable(0f) }
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f, tween(260, easing = CinemaEaseOut)) }
 
     fun rotate(toLandscape: Boolean) {
         activity.requestedOrientation = if (toLandscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -178,8 +182,21 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit) {
         skip(side * 10)
     }
 
+    val dragProgress = (drag.value / 700f).coerceIn(0f, 1f)
     Box(
-        Modifier.fillMaxSize().offset { IntOffset(0, drag.value.roundToInt()) }.background(Color.Black)
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = (1f - dragProgress * 0.6f) * entrance.value))
+            .graphicsLayer {
+                val enterScale = 0.95f + 0.05f * entrance.value
+                val dragScale = 1f - dragProgress * 0.12f
+                scaleX = enterScale * dragScale
+                scaleY = enterScale * dragScale
+                alpha = entrance.value
+                translationY = (1f - entrance.value) * 36.dp.toPx() + drag.value
+            }
+            .clip(RoundedCornerShape((dragProgress * 26f).dp))
+            .background(Color.Black)
             .pointerInput(landscape, episodesOpen) {
                 if (episodesOpen) return@pointerInput
                 detectVerticalDragGestures(
@@ -187,14 +204,14 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit) {
                         val moved = drag.value
                         scope.launch {
                             when {
-                                moved > size.height / 4f && landscape -> { drag.snapTo(0f); rotate(false) }
-                                moved > size.height / 4f -> { drag.animateTo(size.height.toFloat()); playback.close() }
-                                moved < -size.height / 12f && !landscape -> { drag.snapTo(0f); rotate(true) }
-                                else -> drag.animateTo(0f)
+                                moved > size.height / 4f && landscape -> { drag.animateTo(0f, cinemaSpring(0.80f, 420f)); rotate(false) }
+                                moved > size.height / 4f -> { drag.animateTo(size.height.toFloat(), tween(220, easing = CinemaEaseOut)); playback.close() }
+                                moved < -size.height / 12f && !landscape -> { drag.animateTo(0f, cinemaSpring(0.80f, 420f)); rotate(true) }
+                                else -> drag.animateTo(0f, cinemaSpring(0.80f, 420f))
                             }
                         }
                     },
-                    onDragCancel = { scope.launch { drag.animateTo(0f) } },
+                    onDragCancel = { scope.launch { drag.animateTo(0f, cinemaSpring(0.80f, 420f)) } },
                 ) { _, amount -> scope.launch { drag.snapTo((drag.value + amount).coerceAtLeast(-size.height / 10f)) } }
             }
             .pointerInput(live, episodesOpen) {
@@ -230,7 +247,11 @@ fun PlayerScreen(initial: PlaybackItem, onClose: () -> Unit) {
         }
 
         val message = playback.message
-        AnimatedVisibility(controls && message == null, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(
+            visible = controls && message == null,
+            enter = fadeIn(tween(180, easing = CinemaEaseOut)),
+            exit = fadeOut(tween(220)),
+        ) {
             PlayerControls(
                 playback = playback,
                 landscape = landscape,

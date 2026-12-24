@@ -87,7 +87,7 @@ fun rememberAmbientColor(urls: List<String?>): Color? {
     }
     val animated by animateColorAsState(
         targetValue = target ?: Color.Transparent,
-        animationSpec = tween(durationMillis = 700),
+        animationSpec = tween(durationMillis = 500, easing = CinemaEaseOut),
         label = "ambientColor",
     )
     return if (target == null && animated == Color.Transparent) null else animated
@@ -114,16 +114,17 @@ fun AmbientWash(color: Color?, heroHeight: Dp, modifier: Modifier = Modifier) {
 
 /** Positions [AmbientWash] behind a scrolling `LazyColumn` so it adds zero layout height below the hero. */
 @Composable
-fun ScrollingAmbientBackdrop(color: Color?, heroHeight: Dp, listState: LazyListState) {
+fun ScrollingAmbientBackdrop(color: Color?, heroHeight: Dp, listState: LazyListState, itemSpacing: Dp = 0.dp) {
     val density = LocalDensity.current
     val heroPx = with(density) { heroHeight.toPx() }
+    val spacingPx = with(density) { itemSpacing.toPx() }
     val tailPx = with(density) { 520.dp.toPx() }
-    val maxScroll = heroPx + tailPx
-    val offsetY by remember(listState, heroPx, tailPx) {
+    val maxScroll = heroPx + spacingPx + tailPx
+    val offsetY by remember(listState, heroPx, spacingPx, tailPx) {
         derivedStateOf {
             when (listState.firstVisibleItemIndex) {
                 0 -> -listState.firstVisibleItemScrollOffset.toFloat()
-                1 -> -(heroPx + listState.firstVisibleItemScrollOffset.toFloat())
+                1 -> -(heroPx + spacingPx + listState.firstVisibleItemScrollOffset.toFloat())
                 else -> -maxScroll
             }
         }

@@ -52,7 +52,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -202,7 +204,7 @@ fun HomeScreen(
 
             Box(Modifier.fillMaxSize().background(palette.canvas)) {
                 if (heroItems.isNotEmpty()) {
-                    ScrollingAmbientBackdrop(ambient, heroHeight, listState)
+                    ScrollingAmbientBackdrop(ambient, heroHeight, listState, itemSpacing = 26.dp)
                 }
                 PullToRefreshBox(
                     isRefreshing = refreshing,
@@ -229,10 +231,12 @@ fun HomeScreen(
                                     ) { page ->
                                         val item = heroItems[page]
                                         val meta = heroMeta[item.id]
+                                        val pageOffset = pagerState.getOffsetDistanceInPages(page)
                                         HomeHeroSlide(
                                             item = item,
                                             meta = meta,
-                                            ambient = if (page == pagerState.currentPage) ambient else null,
+                                            ambient = ambient,
+                                            pageOffset = pageOffset,
                                             height = heroHeight,
                                             onPlay = { scope.launch { playVodItem(app, item, onPlay) } },
                                             onMoreInfo = { openTitle(item) },
@@ -247,7 +251,11 @@ fun HomeScreen(
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
                                             repeat(heroItems.size) { i ->
-                                                val width by animateDpAsState(if (i == pagerState.currentPage) 20.dp else 6.dp, label = "heroDot")
+                                                val width by animateDpAsState(
+                                                    targetValue = if (i == pagerState.currentPage) 20.dp else 6.dp,
+                                                    animationSpec = cinemaSpring(dampingRatio = 0.78f, stiffness = 480f),
+                                                    label = "heroDot",
+                                                )
                                                 Box(
                                                     Modifier
                                                         .size(width, 6.dp)
@@ -498,6 +506,7 @@ private fun HomeHeroSlide(
     item: VODItem,
     meta: MediaMetadata?,
     ambient: Color?,
+    pageOffset: Float,
     height: Dp,
     onPlay: () -> Unit,
     onMoreInfo: () -> Unit,
@@ -512,11 +521,13 @@ private fun HomeHeroSlide(
     ).joinToString(" · ")
     val synopsis = item.plot ?: meta?.overview
 
-    Box(Modifier.fillMaxWidth().height(height)) {
+    Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
         ArtworkImage(
             urls = listOf(meta?.backdropURL, item.backdropURL, item.posterURL, meta?.posterURL),
             title = item.title,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationX = pageOffset * 44.dp.toPx() },
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
             showTitleFallback = false,
@@ -526,7 +537,8 @@ private fun HomeHeroSlide(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, bottom = 38.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 38.dp)
+                .graphicsLayer { alpha = (1f - kotlin.math.abs(pageOffset) * 1.1f).coerceIn(0f, 1f) },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(

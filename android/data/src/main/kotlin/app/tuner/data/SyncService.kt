@@ -19,6 +19,7 @@ import app.tuner.core.providers.XtreamClient
 import app.tuner.core.services.GuideParse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -62,14 +64,18 @@ public class SyncService(private val library: Library, private val cacheDir: Fil
     public suspend fun test(source: Source): String? = withContext(Dispatchers.Default) { testNow(source) }
 
     private suspend fun testNow(source: Source): String? = try {
-        when (source.kind) {
-            Source.Kind.XTREAM -> XtreamClient(source).authenticate().let { null }
-            Source.Kind.STALKER -> StalkerClient(source).liveCategories(source.id).let { null }
-            Source.Kind.M3U -> {
-                val p = M3UParser.parse(loadPlaylist(source), source.id)
-                if (p.channels.isEmpty() && p.movies.isEmpty() && p.episodes.isEmpty()) "The playlist has no channels" else null
+        withTimeout(15_000L) {
+            when (source.kind) {
+                Source.Kind.XTREAM -> XtreamClient(source, timeoutSeconds = 12).authenticate(attempts = 1, retries = 0).let { null }
+                Source.Kind.STALKER -> StalkerClient(source).liveCategories(source.id).let { null }
+                Source.Kind.M3U -> {
+                    val p = M3UParser.parse(loadPlaylist(source, timeoutSeconds = 12), source.id)
+                    if (p.channels.isEmpty() && p.movies.isEmpty() && p.episodes.isEmpty()) "The playlist has no channels" else null
+                }
             }
         }
+    } catch (_: TimeoutCancellationException) {
+        "The server didn't answer in time."
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -293,12 +299,12 @@ public class SyncService(private val library: Library, private val cacheDir: Fil
         library.appendVOD(movies, series)
     }
 
-    private suspend fun loadPlaylist(source: Source): ByteArray = withContext(Dispatchers.IO) {
+    private suspend fun loadPlaylist(source: Source, timeoutSeconds: Long = 120): ByteArray = withContext(Dispatchers.IO) {
         val url = source.url.trim()
         val bytes = if (url.startsWith("file://") || url.startsWith("/")) {
             File(if (url.startsWith("file://")) java.net.URI(url).path else url).readBytes()
         } else {
-            val file = HttpClient(source.userAgent, timeoutSeconds = 120).download(url, directory = cacheDir)
+            val file = HttpClient(source.userAgent, timeoutSeconds = timeoutSeconds).download(url, directory = cacheDir)
             try { file.readBytes() } finally { file.delete() }
         }
         if (Gzip.isGzipped(bytes)) Gzip.decompress(bytes) else bytes

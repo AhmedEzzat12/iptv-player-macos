@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -426,14 +427,16 @@ private fun ChannelCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = AntennaPalette.colors
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = palette.surface1,
         border = BorderStroke(0.75.dp, palette.hairline),
         modifier = modifier
             .fillMaxWidth()
+            .cinemaPressScale(interaction, pressedScale = 0.98f)
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onLongClickLabel = "Channel options", onLongClick = onLongClick, onClick = onClick),
+            .combinedClickable(interactionSource = interaction, indication = null, onLongClickLabel = "Channel options", onLongClick = onLongClick, onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),

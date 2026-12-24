@@ -1,8 +1,11 @@
 package app.tuner.mobile.ui.player
 
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +78,8 @@ import app.tuner.mobile.app
 import app.tuner.mobile.ui.AntennaPalette
 import app.tuner.mobile.ui.ArtworkProgressBar
 import app.tuner.mobile.ui.CinemaBadge
+import app.tuner.mobile.ui.CinemaEaseOut
+import app.tuner.mobile.ui.cinemaPressScale
 import app.tuner.mobile.ui.clock
 import app.tuner.mobile.ui.formatTimeLeft
 import app.tuner.player.PlaybackController
@@ -171,18 +178,28 @@ internal fun PlayerControls(
                 }
 
                 // Center transport
-                Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(28.dp), Alignment.CenterVertically) {
+                val transportScale = remember { Animatable(0.92f) }
+                LaunchedEffect(Unit) { transportScale.animateTo(1f, tween(200, easing = CinemaEaseOut)) }
+                Row(
+                    Modifier
+                        .align(Alignment.Center)
+                        .graphicsLayer { scaleX = transportScale.value; scaleY = transportScale.value },
+                    Arrangement.spacedBy(28.dp),
+                    Alignment.CenterVertically,
+                ) {
                     if (live != null) {
                         PillIconButton(Icons.Filled.SkipPrevious, "Previous channel", { onTouch(); playback.zap(-1) }, containerSize = 54.dp, iconSize = 28.dp)
                     } else {
                         PillIconButton(Icons.Filled.Replay10, "Back 10 seconds", { onTouch(); onSkip(-10) }, containerSize = 54.dp, iconSize = 28.dp)
                     }
+                    val playInteraction = remember { MutableInteractionSource() }
                     Surface(
                         onClick = { onTouch(); playback.togglePlay() },
+                        interactionSource = playInteraction,
                         shape = CircleShape,
                         color = Color(0xB812121A),
                         border = BorderStroke(1.dp, Color(0x36FFFFFF)),
-                        modifier = Modifier.size(76.dp),
+                        modifier = Modifier.size(76.dp).cinemaPressScale(playInteraction, pressedScale = 0.92f),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (playback.buffering) {
@@ -269,12 +286,14 @@ private fun PillIconButton(
     containerSize: Dp = 44.dp,
     iconSize: Dp = 22.dp,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = CircleShape,
         color = Color(0x9912121A),
         border = BorderStroke(0.75.dp, Color(0x28FFFFFF)),
-        modifier = Modifier.size(containerSize),
+        modifier = Modifier.size(containerSize).cinemaPressScale(interaction, pressedScale = 0.90f),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, label, tint = Color.White, modifier = Modifier.size(iconSize))

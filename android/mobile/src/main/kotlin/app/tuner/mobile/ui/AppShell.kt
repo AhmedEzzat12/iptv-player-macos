@@ -1,14 +1,24 @@
 package app.tuner.mobile.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,8 +26,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -47,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -133,6 +146,8 @@ fun AppShell() {
     val entry by nav.currentBackStackEntryAsState()
     val destination = entry?.destination
     val current = Tab.entries.firstOrNull { destination.isIn(it) }
+    var lastTab by remember { mutableStateOf(Tab.HOME) }
+    if (current != null && current != lastTab) lastTab = current
     var searchFocusRequests by rememberSaveable { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf<PlaybackItem?>(null) }
 
@@ -141,7 +156,43 @@ fun AppShell() {
         val addPlaylist: (Source.Kind) -> Unit = remember(nav) { { nav.navigate(PlaylistEditorRoute(it.raw)) { launchSingleTop = true } } }
         val play: (PlaybackItem) -> Unit = { playing = it }
 
-        NavHost(nav, startDestination = HomeGraph, modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = nav,
+            startDestination = HomeGraph,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = {
+                if (initialState.destination.isTabRoot() && targetState.destination.isTabRoot()) {
+                    fadeIn(tween(150, easing = CinemaEaseOut))
+                } else {
+                    slideInHorizontally(tween(280, easing = CinemaEaseOut)) { (it * 0.28f).toInt() } +
+                        fadeIn(tween(200, easing = CinemaEaseOut))
+                }
+            },
+            exitTransition = {
+                if (initialState.destination.isTabRoot() && targetState.destination.isTabRoot()) {
+                    fadeOut(tween(110))
+                } else {
+                    slideOutHorizontally(tween(260, easing = CinemaEaseOut)) { -(it * 0.10f).toInt() } +
+                        fadeOut(tween(200), targetAlpha = 0.85f)
+                }
+            },
+            popEnterTransition = {
+                if (initialState.destination.isTabRoot() && targetState.destination.isTabRoot()) {
+                    fadeIn(tween(150, easing = CinemaEaseOut))
+                } else {
+                    slideInHorizontally(tween(240, easing = CinemaEaseOut)) { -(it * 0.10f).toInt() } +
+                        fadeIn(tween(180), initialAlpha = 0.85f)
+                }
+            },
+            popExitTransition = {
+                if (initialState.destination.isTabRoot() && targetState.destination.isTabRoot()) {
+                    fadeOut(tween(110))
+                } else {
+                    slideOutHorizontally(tween(240, easing = CinemaEaseOut)) { (it * 0.28f).toInt() } +
+                        fadeOut(tween(180))
+                }
+            },
+        ) {
             navigation<HomeGraph>(startDestination = HomeRoot) {
                 composable<HomeRoot> {
                     HomeScreen(
@@ -236,8 +287,13 @@ fun AppShell() {
             }
         }
 
-        if (current != null) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        AnimatedVisibility(
+            visible = current != null,
+            enter = slideInVertically(tween(240, easing = CinemaEaseOut)) { it } + fadeIn(tween(180)),
+            exit = slideOutVertically(tween(180, easing = CinemaEaseInOut)) { it } + fadeOut(tween(140)),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        ) {
+            Box(Modifier.fillMaxWidth()) {
                 // Soft edge fade so scrolled posters dissolve smoothly behind the floating capsule.
                 Box(
                     Modifier
@@ -253,7 +309,7 @@ fun AppShell() {
                         ),
                 )
                 FloatingTabBar(
-                    current = current,
+                    current = current ?: lastTab,
                     onSelect = { tab ->
                         if (tab == current) reselect(nav, tab, onSearchAgain = { searchFocusRequests++ })
                         else select(nav, tab)
@@ -281,58 +337,78 @@ private fun FloatingTabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modi
             .fillMaxWidth()
             .height(62.dp),
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Tab.entries.forEach { tab ->
-                val isSelected = tab == current
-                val fg by animateColorAsState(
-                    targetValue = if (isSelected) palette.accent else palette.inkSecondary,
-                    animationSpec = tween(180),
-                    label = "tabColor",
-                )
-                val pill by animateColorAsState(
-                    targetValue = if (isSelected) palette.accent.copy(alpha = 0.16f) else Color.Transparent,
-                    animationSpec = tween(180),
-                    label = "tabPill",
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(pill)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Tab,
-                            onClick = { onSelect(tab) },
-                        )
-                        .semantics { selected = isSelected },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+            val tabWidth = maxWidth / Tab.entries.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = tabWidth * current.ordinal,
+                animationSpec = cinemaSpring(dampingRatio = 0.80f, stiffness = 480f),
+                label = "tabIndicator",
+            )
+            // Single spring-gliding highlight capsule behind the active tab.
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(tabWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(palette.accent.copy(alpha = 0.16f)),
+            )
+            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Tab.entries.forEach { tab ->
+                    val isSelected = tab == current
+                    val fg by animateColorAsState(
+                        targetValue = if (isSelected) palette.accent else palette.inkSecondary,
+                        animationSpec = tween(160, easing = CinemaEaseOut),
+                        label = "tabColor",
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.08f else 1f,
+                        animationSpec = cinemaSpring(),
+                        label = "tabIconScale",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(26.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { onSelect(tab) },
+                            )
+                            .semantics { selected = isSelected },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = if (isSelected) tab.selectedIcon else tab.icon,
-                            contentDescription = null,
-                            tint = fg,
-                            modifier = Modifier.size(21.dp),
-                        )
-                        Text(
-                            text = stringResource(tab.label),
-                            color = fg,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                lineHeight = 12.sp,
-                                letterSpacing = 0.1.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            ),
-                            maxLines = 1,
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isSelected) tab.selectedIcon else tab.icon,
+                                contentDescription = null,
+                                tint = fg,
+                                modifier = Modifier
+                                    .size(21.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    },
+                            )
+                            Text(
+                                text = stringResource(tab.label),
+                                color = fg,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                    letterSpacing = 0.1.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -341,6 +417,8 @@ private fun FloatingTabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modi
 }
 
 private fun NavDestination?.isIn(tab: Tab): Boolean = this?.hierarchy?.any { it.hasRoute(tab.graphClass) } == true
+
+private fun NavDestination?.isTabRoot(): Boolean = this != null && Tab.entries.any { hasRoute(it.root::class) }
 
 private fun select(nav: NavHostController, tab: Tab) {
     nav.navigate(tab.graph) {

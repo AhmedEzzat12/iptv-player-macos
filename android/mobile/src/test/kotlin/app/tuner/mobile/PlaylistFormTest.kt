@@ -27,6 +27,14 @@ class PlaylistFormTest {
         assertEquals("http://tv.example.com:8080", typed.finished().url)
     }
 
+    @Test fun incompleteQueryCredentialsDoNotSplit() {
+        val partial = "http://tv.example.com:8080/get.php?username=ann&password="
+        val form = PlaylistForm(Source.Kind.XTREAM).withURL(partial)
+        assertEquals(partial, form.url)
+        assertEquals("", form.username)
+        assertEquals("", form.password)
+    }
+
     @Test fun pastedLinkInAnM3UOffersXtreamButDoesNotSwitchByItself() {
         val form = PlaylistForm(Source.Kind.M3U).withURL(link)
         assertEquals(Source.Kind.M3U, form.kind)

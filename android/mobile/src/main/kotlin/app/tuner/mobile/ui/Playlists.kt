@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,6 +82,7 @@ import app.tuner.core.models.Source
 import app.tuner.mobile.PlaylistForm
 import app.tuner.mobile.app
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -167,12 +170,14 @@ internal fun Welcome(modifier: Modifier, onAdd: (Source.Kind) -> Unit) {
 @Composable
 private fun WelcomeSourceCard(icon: ImageVector, tileColor: Color, title: String, detail: String, onClick: () -> Unit) {
     val palette = AntennaPalette.colors
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(18.dp),
         color = palette.surface1,
         border = BorderStroke(0.75.dp, palette.hairline),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().cinemaPressScale(interaction),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -345,31 +350,71 @@ fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
     var result by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var allowSaveAnyway by remember { mutableStateOf(false) }
+    var activeJob by remember { mutableStateOf<Job?>(null) }
+    var pendingSource by remember { mutableStateOf<Source?>(null) }
+    DisposableEffect(Unit) { onDispose { activeJob?.cancel() } }
     LaunchedEffect(id) {
         if (id != null) app.library.source(id)?.let { saved = it; form = PlaylistForm.of(it) } ?: onDone()
     }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             runCatching { importPlaylist(context, uri) }
-                .onSuccess { (name, url) -> form = form?.let { it.copy(url = url, name = it.name.ifBlank { name }) }; result = null }
-                .onFailure { failed = true; result = "That file couldn't be read." }
+                .onSuccess { (name, url) -> form = form?.let { it.copy(url = url, name = it.name.ifBlank { name }) }; result = null; allowSaveAnyway = false }
+                .onFailure { failed = true; result = "That file couldn't be read."; allowSaveAnyway = false }
         }
     }
 
-    fun report(text: String?, isFailure: Boolean) { result = text; failed = isFailure }
-    fun edit(change: PlaylistForm) { form = change; report(null, false) }
+    fun cancelCheck() {
+        activeJob?.cancel()
+        activeJob = null
+        busy = false
+        if (result == "Connecting…") result = null
+    }
+    fun report(text: String?, isFailure: Boolean, canSaveAnyway: Boolean = false) {
+        result = text
+        failed = isFailure
+        allowSaveAnyway = canSaveAnyway
+    }
+    fun edit(change: PlaylistForm) {
+        cancelCheck()
+        form = change
+        report(null, false)
+    }
+    fun saveSource(source: Source) {
+        scope.launch {
+            busy = true
+            try {
+                val latest = id?.let { app.library.source(it) }
+                val finalSource = if (latest != null) form!!.toSource(latest) else source
+                app.library.save(finalSource)
+                app.scope.launch { app.sync.sync(finalSource.id) }
+                onDone()
+            } finally {
+                busy = false
+            }
+        }
+    }
     fun check(then: suspend (Source) -> Unit) {
         val current = form?.finished() ?: return
         form = current
         current.problem(saved)?.let { report(it, true); return }
-        scope.launch {
+        val built = current.toSource(saved)
+        pendingSource = built
+        activeJob?.cancel()
+        activeJob = scope.launch {
             busy = true
             report("Connecting…", false)
-            try { then(current.toSource(saved)) } finally { busy = false }
+            try {
+                then(built)
+            } finally {
+                busy = false
+                activeJob = null
+            }
         }
     }
 
-    PushedPage(if (id == null) "Add playlist" else "Edit playlist", onDone) { modifier ->
+    PushedPage(if (id == null) "Add playlist" else "Edit playlist", { cancelCheck(); onDone() }) { modifier ->
         val f = form ?: return@PushedPage
         Column(
             modifier
@@ -429,8 +474,22 @@ fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
                 }
             }
 
-            result?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = if (failed) MaterialTheme.colorScheme.error else palette.accent)
+            if (busy) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = palette.accent, strokeWidth = 2.dp)
+                    Text("Connecting…", style = MaterialTheme.typography.bodyMedium, color = palette.accent, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { cancelCheck() }) { Text("Cancel", color = palette.inkSecondary) }
+                }
+            } else {
+                result?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = if (failed) MaterialTheme.colorScheme.error else palette.accent)
+                }
+                if (allowSaveAnyway && saved == null && pendingSource != null) {
+                    CinemaSecondaryButton("Save anyway", onClick = { pendingSource?.let(::saveSource) })
+                }
             }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -440,7 +499,11 @@ fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
                     onClick = {
                         check { source ->
                             val error = if (saved == null) app.sync.test(source) else null
-                            if (error != null) { report(error, true); return@check }
+                            if (error != null) {
+                                val rejected = error.contains("Login failed", true) || error.contains("Access denied", true)
+                                report(error, true, canSaveAnyway = !rejected)
+                                return@check
+                            }
                             val latest = id?.let { app.library.source(it) }
                             app.library.save(if (latest != null) form!!.toSource(latest) else source)
                             app.scope.launch { app.sync.sync(source.id) }
@@ -450,8 +513,14 @@ fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
                 )
                 CinemaSecondaryButton(
                     text = "Test connection",
+                    enabled = !busy,
                     onClick = {
-                        if (!busy) check { source -> app.sync.test(source).let { report(it ?: "Connected", it != null) } }
+                        check { source ->
+                            app.sync.test(source).let { error ->
+                                val rejected = error != null && (error.contains("Login failed", true) || error.contains("Access denied", true))
+                                report(error ?: "Connected", error != null, canSaveAnyway = error != null && saved == null && !rejected)
+                            }
+                        }
                     },
                 )
             }

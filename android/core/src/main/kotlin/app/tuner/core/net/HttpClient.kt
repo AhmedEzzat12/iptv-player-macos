@@ -44,7 +44,7 @@ public class HttpClient(userAgent: String? = null, public val timeoutSeconds: Lo
     private val client: OkHttpClient = client.newBuilder()
         .callTimeout(0, TimeUnit.SECONDS)
         .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
-        .connectTimeout(timeoutSeconds, TimeUnit.SECONDS)
+        .connectTimeout(minOf(timeoutSeconds, 12L), TimeUnit.SECONDS)
         .build()
 
     /** GET with retries (backoff 0.5 s, 1 s, …); client errors (4xx) aren't retried. */
@@ -100,11 +100,16 @@ public class HttpClient(userAgent: String? = null, public val timeoutSeconds: Lo
      * body is re-parsed from its first `[`/`{` to the last `]`/`}`, then re-fetched with backoff before giving up with a
      * preview of what the server sent.
      */
-    public suspend fun json(url: String, headers: Map<String, String> = emptyMap(), attempts: Int = 3): JsonElement {
+    public suspend fun json(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        attempts: Int = 3,
+        retries: Int = 2,
+    ): JsonElement {
         var lastError: HttpException = HttpException.EmptyBody()
         for (attempt in 1..maxOf(1, attempts)) {
             if (attempt > 1) delay((attempt - 1) * 1500L)
-            val body = data(url, headers)
+            val body = data(url, headers, retries = retries)
             if (body.isEmpty()) { lastError = HttpException.EmptyBody(); continue }
             parseJSONLeniently(body)?.let { return it }
             lastError = HttpException.InvalidJSON(preview(body))

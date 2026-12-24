@@ -39,28 +39,34 @@ public data class XtreamAccount(
 )
 
 /** Client for the Xtream Codes `player_api.php` API. */
-public class XtreamClient(base: String, username: String, password: String, userAgent: String? = null) {
+public class XtreamClient(base: String, username: String, password: String, userAgent: String? = null, timeoutSeconds: Long = 60) {
     public val urls: XtreamURLs = XtreamURLs(base, username, password)
-    private val http = HttpClient(userAgent, timeoutSeconds = 60)
+    private val http = HttpClient(userAgent, timeoutSeconds = timeoutSeconds)
 
-    public constructor(source: Source) : this(source.baseURL, source.username ?: "", source.password ?: "", source.userAgent)
+    public constructor(source: Source, timeoutSeconds: Long = 60) : this(source.baseURL, source.username ?: "", source.password ?: "", source.userAgent, timeoutSeconds)
 
-    internal suspend fun call(action: String? = null, params: Map<String, String> = emptyMap()): JsonElement {
-        val json = http.json(urls.apiURL(action, params))
+    internal suspend fun call(
+        action: String? = null,
+        params: Map<String, String> = emptyMap(),
+        attempts: Int = 3,
+        retries: Int = 2,
+    ): JsonElement {
+        val json = http.json(urls.apiURL(action, params), attempts = attempts, retries = retries)
         val obj = LenientObject.of(json)
         if (obj != null) {
             val user = obj.obj("user_info")
-            if (user != null && user.int("auth") == 0) throw HttpException.AuthFailed("Xtream login failed — check username and password")
+            if (user != null && user.int("auth") == 0) throw HttpException.AuthFailed("Login failed — check username and password")
             val message = obj.string("error") ?: obj.string("message")
             if (action != null && message != null && obj.raw.size <= 2) throw HttpException.AuthFailed(message)
         }
         return json
     }
 
-    public suspend fun authenticate(): XtreamAccount {
-        val obj = LenientObject.of(call()) ?: throw HttpException.AuthFailed("Not an Xtream Codes server (missing user_info)")
-        val user = obj.obj("user_info") ?: throw HttpException.AuthFailed("Not an Xtream Codes server (missing user_info)")
-        if (user.int("auth") != 1) throw HttpException.AuthFailed("Xtream login failed — check username and password")
+    public suspend fun authenticate(attempts: Int = 3, retries: Int = 2): XtreamAccount {
+        val obj = LenientObject.of(call(attempts = attempts, retries = retries))
+            ?: throw HttpException.AuthFailed("This server didn't respond like a provider account")
+        val user = obj.obj("user_info") ?: throw HttpException.AuthFailed("This server didn't respond like a provider account")
+        if (user.int("auth") != 1) throw HttpException.AuthFailed("Login failed — check username and password")
         val status = user.string("status")
         if (status != null && status.lowercase() != "active") throw HttpException.AuthFailed("Account status: $status")
         val server = obj.obj("server_info")

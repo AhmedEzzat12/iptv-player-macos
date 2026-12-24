@@ -1,5 +1,6 @@
 package app.tuner.mobile.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -348,9 +350,15 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                             AntennaAccent.entries.forEach { accent ->
                                 val selected = accent == currentAccent
                                 val swatch = if (palette.isDark) accent.darkColor else accent.lightColor
+                                val scale by animateFloatAsState(
+                                    targetValue = if (selected) 1.12f else 1f,
+                                    animationSpec = cinemaSpring(),
+                                    label = "accentSwatchScale",
+                                )
                                 Box(
                                     modifier = Modifier
                                         .size(38.dp)
+                                        .graphicsLayer { scaleX = scale; scaleY = scale }
                                         .clip(CircleShape)
                                         .background(swatch)
                                         .then(if (selected) Modifier.border(2.5.dp, palette.inkPrimary, CircleShape) else Modifier)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -171,7 +172,7 @@ fun MovieDetailScreen(id: String, onBack: () -> Unit, onPlay: (PlaybackItem) -> 
 
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize().background(palette.canvas)) {
-        ScrollingAmbientBackdrop(ambient, heroHeight, listState)
+        ScrollingAmbientBackdrop(ambient, heroHeight, listState, itemSpacing = 24.dp)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -376,7 +377,7 @@ fun SeriesDetailScreen(id: String, onBack: () -> Unit, onPlay: (PlaybackItem) ->
 
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize().background(palette.canvas)) {
-        ScrollingAmbientBackdrop(ambient, heroHeight, listState)
+        ScrollingAmbientBackdrop(ambient, heroHeight, listState, itemSpacing = 16.dp)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -735,14 +736,16 @@ private fun EpisodeRowCard(
     ).joinToString(" · ")
     val overview = episode.plot?.takeIf { it.isNotBlank() } ?: meta?.overview?.takeIf { it.isNotBlank() }
 
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = palette.surface1,
         border = BorderStroke(if (isUpNext) 1.dp else 0.75.dp, if (isUpNext) palette.accent.copy(alpha = 0.7f) else palette.hairline),
         modifier = modifier
             .fillMaxWidth()
+            .cinemaPressScale(interaction, pressedScale = 0.98f)
             .clip(RoundedCornerShape(14.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

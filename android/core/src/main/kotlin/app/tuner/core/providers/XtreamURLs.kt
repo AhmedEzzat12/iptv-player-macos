@@ -60,8 +60,8 @@ public class XtreamURLs(base: String, public val username: String, public val pa
                 val i = pair.indexOf('=')
                 if (i < 0) null else pair.substring(0, i) to java.net.URLDecoder.decode(pair.substring(i + 1).replace("+", "%2B"), "UTF-8") // the Charset overload needs Android 13
             }
-            val user = items.firstOrNull { it.first == "username" }?.second ?: return null
-            val pass = items.firstOrNull { it.first == "password" }?.second ?: return null
+            val user = items.firstOrNull { it.first == "username" }?.second?.takeIf { it.isNotEmpty() } ?: return null
+            val pass = items.firstOrNull { it.first == "password" }?.second?.takeIf { it.isNotEmpty() } ?: return null
             val port = if (uri.port >= 0) ":${uri.port}" else ""
             return Triple("$scheme://$host$port", user, pass)
         }
