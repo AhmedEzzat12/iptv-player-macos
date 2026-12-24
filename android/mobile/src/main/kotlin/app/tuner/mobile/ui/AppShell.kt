@@ -198,6 +198,7 @@ fun AppShell() {
                     HomeScreen(
                         isPlayerOpen = playing != null,
                         onOpenSettings = openSettings,
+                        onOpenPlaylists = { nav.navigate(PlaylistsRoute) { launchSingleTop = true } },
                         onAddPlaylist = addPlaylist,
                         onOpenLive = { select(nav, Tab.LIVE) },
                         onOpenMovie = { nav.navigate(HomeMovieRoute(it)) { launchSingleTop = true } },

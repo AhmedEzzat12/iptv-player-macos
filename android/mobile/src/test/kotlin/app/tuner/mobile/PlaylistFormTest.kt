@@ -81,4 +81,64 @@ class PlaylistFormTest {
         assertEquals("Enter your password.", PlaylistForm.of(saved).problem(saved))
         assertFalse(PlaylistForm.of(saved).copy(password = "new").toSource(saved).needsPassword)
     }
+
+    @Test fun pastedLabeledBlockFillsXtreamFields() {
+        val block = "username: ann\npassword: s3cret\nserver: http://tv.example.com:8080"
+        val fromURL = PlaylistForm(Source.Kind.XTREAM).withURL(block)
+        assertEquals("http://tv.example.com:8080", fromURL.url)
+        assertEquals("ann", fromURL.username)
+        assertEquals("s3cret", fromURL.password)
+
+        val fromUser = PlaylistForm(Source.Kind.XTREAM).withUsername(block)
+        assertEquals("http://tv.example.com:8080", fromUser.url)
+        assertEquals("ann", fromUser.username)
+        assertEquals("s3cret", fromUser.password)
+    }
+
+    @Test fun pastedMultiLineUsernameDoesNotHideLines() {
+        val block = "ann\n\ns3cret\n\nhttp://tv.example.com:8080"
+        val form = PlaylistForm(Source.Kind.XTREAM).withUsername(block)
+        assertEquals("ann s3cret http://tv.example.com:8080", form.username)
+        val saved = form.copy(url = "http://tv.example.com:8080", password = "p").toSource()
+        assertFalse(saved.username!!.contains('\n'))
+        assertFalse(saved.username!!.contains('\r'))
+    }
+
+    @Test fun pastedPasswordStripsNewlinesOnly() {
+        val form = PlaylistForm(Source.Kind.XTREAM).withPassword("s3cret \r\n")
+        assertEquals("s3cret ", form.password)
+    }
+
+    @Test fun pastedLinkReplacesExistingServerUrl() {
+        val existing = PlaylistForm(Source.Kind.XTREAM, url = "http://old.example.com")
+        val pasted = existing.withURL(link)
+        assertEquals("http://tv.example.com:8080", pasted.url)
+        assertEquals("ann", pasted.username)
+        assertEquals("s3cret", pasted.password)
+
+        val typedOneByOne = link.indices.fold(PlaylistForm(Source.Kind.XTREAM)) { form, i -> form.withURL(link.take(i + 1)) }
+        assertEquals(link, typedOneByOne.url)
+        assertEquals("http://tv.example.com:8080", typedOneByOne.finished().url)
+        assertEquals("s3cret", typedOneByOne.finished().password)
+    }
+
+    @Test fun editingClearsStaleLastErrorAndFlattensStoredNewlines() {
+        val saved = Source(
+            name = "Home",
+            kind = Source.Kind.XTREAM,
+            url = "http://example.com",
+            username = "ann\n\nextra",
+            password = "s3cret",
+            lastError = "The server didn't answer in time.",
+        )
+        val form = PlaylistForm.of(saved)
+        assertEquals("ann extra", form.username)
+        assertNull(form.toSource(saved).lastError)
+    }
+
+    @Test fun urlWithInternalWhitespaceIsRejected() {
+        assertNotNull(
+            PlaylistForm(Source.Kind.XTREAM, url = "http://a.example.com extra", username = "ann", password = "p").problem(),
+        )
+    }
 }

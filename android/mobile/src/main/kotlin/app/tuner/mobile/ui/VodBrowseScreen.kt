@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -98,6 +99,7 @@ fun VodBrowseScreen(
     val palette = AntennaPalette.colors
     val scope = rememberCoroutineScope()
     val sources by rememberSources()
+    val syncProgress by app.sync.progress.collectAsState()
     val isMovie = kind == CategoryKind.MOVIE
     val titleRes = if (isMovie) R.string.nav_movies else R.string.nav_shows
 
@@ -281,18 +283,32 @@ fun VodBrowseScreen(
                     CircularProgressIndicator(color = palette.accent)
                     Text(if (isMovie) "Loading Movies…" else "Loading TV Shows…", color = palette.inkSecondary)
                 }
-                rows.isEmpty() -> when {
-                    search.isNotBlank() -> EmptyState("No matches", "Try a different title or clear the search.", action = "Clear search") { search = "" }
-                    selected == VOD_FAVORITES -> EmptyState("No favorites yet", "Hold a poster to save it to your favorites.")
-                    selected != null -> EmptyState("Nothing in this category", "Hidden items aren't shown.", action = "Show all") { selected = null }
-                    playlists.none { it.lastSyncedAt != null } -> EmptyState(
-                        if (isMovie) "Loading Movies" else "Loading TV Shows",
-                        "Your playlists are still syncing.",
-                    )
-                    else -> EmptyState(
-                        if (isMovie) "No movies" else "No TV shows",
-                        "Add a playlist that includes ${if (isMovie) "movies" else "TV shows"}.",
-                    )
+                rows.isEmpty() -> {
+                    val syncing = syncProgress != null && !syncProgress!!.done
+                    val syncError = playlists.firstNotNullOfOrNull { it.lastError }
+                    when {
+                        search.isNotBlank() -> EmptyState("No matches", "Try a different title or clear the search.", action = "Clear search") { search = "" }
+                        selected == VOD_FAVORITES -> EmptyState("No favorites yet", "Hold a poster to save it to your favorites.")
+                        selected != null -> EmptyState("Nothing in this category", "Hidden items aren't shown.", action = "Show all") { selected = null }
+                        syncing -> EmptyState(
+                            if (isMovie) "Loading Movies" else "Loading TV Shows",
+                            syncProgress?.step ?: "Your playlists are still syncing.",
+                        )
+                        syncError != null -> EmptyState(
+                            if (isMovie) "Couldn't load movies" else "Couldn't load TV shows",
+                            syncError,
+                            action = "Retry",
+                        ) { scope.launch { playlists.forEach { app.sync.sync(it.id) } } }
+                        playlists.none { it.lastSyncedAt != null } -> EmptyState(
+                            "Not synced yet",
+                            "Pull down to refresh your playlists.",
+                            action = "Sync now",
+                        ) { scope.launch { playlists.forEach { app.sync.sync(it.id) } } }
+                        else -> EmptyState(
+                            if (isMovie) "No movies" else "No TV shows",
+                            "Add a playlist that includes ${if (isMovie) "movies" else "TV shows"}.",
+                        )
+                    }
                 }
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 110.dp),

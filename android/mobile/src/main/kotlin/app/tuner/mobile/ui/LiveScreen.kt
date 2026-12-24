@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -117,6 +118,7 @@ fun LiveScreen(onOpenSettings: () -> Unit, onAddPlaylist: (Source.Kind) -> Unit,
     val scope = rememberCoroutineScope()
     val memory = app.screens
     val sources by rememberSources()
+    val syncProgress by app.sync.progress.collectAsState()
     var selected by rememberSaveable { mutableStateOf(ALL) }
     var selectedSourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var liveSort by rememberSaveable { mutableStateOf(LiveSort.PROVIDER) }
@@ -308,7 +310,15 @@ fun LiveScreen(onOpenSettings: () -> Unit, onAddPlaylist: (Source.Kind) -> Unit,
                     CircularProgressIndicator(color = palette.accent)
                     Text("Loading channels…", color = palette.inkSecondary)
                 }
-                rows.isEmpty() -> NoChannels(selected, filter.isNotBlank(), playlists) { selected = ALL; filter = ""; selectedSourceId = null }
+                rows.isEmpty() -> NoChannels(
+                    selected = selected,
+                    filtering = filter.isNotBlank(),
+                    playlists = playlists,
+                    syncing = syncProgress != null && !syncProgress!!.done,
+                    syncStep = syncProgress?.step,
+                    onShowAll = { selected = ALL; filter = ""; selectedSourceId = null },
+                    onRetry = { scope.launch { playlists.forEach { app.sync.sync(it.id) } } },
+                )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = list,
@@ -400,15 +410,24 @@ fun LiveScreen(onOpenSettings: () -> Unit, onAddPlaylist: (Source.Kind) -> Unit,
 }
 
 @Composable
-private fun NoChannels(selected: String, filtering: Boolean, playlists: List<Source>, onShowAll: () -> Unit) {
+private fun NoChannels(
+    selected: String,
+    filtering: Boolean,
+    playlists: List<Source>,
+    syncing: Boolean,
+    syncStep: String?,
+    onShowAll: () -> Unit,
+    onRetry: () -> Unit,
+) {
     val error = playlists.firstNotNullOfOrNull { it.lastError }
     when {
         filtering -> EmptyState("No channels", "Hidden channels and categories are not listed.", action = "Show all channels", onAction = onShowAll)
         selected == FAVORITES -> EmptyState("No favorites yet", "Hold a channel to add it to your favorites.")
         selected == RECENT -> EmptyState("Nothing watched yet", "Channels you watch appear here, most recent first.")
         selected != ALL -> EmptyState("No channels", "Hidden channels and categories are not listed.", action = "Show all channels", onAction = onShowAll)
-        error != null -> EmptyState("No channels", error)
-        playlists.none { it.lastSyncedAt != null } -> EmptyState("Loading channels…", "The first refresh of a large playlist can take a minute.")
+        syncing -> EmptyState("Loading channels…", syncStep ?: "The first refresh of a large playlist can take a minute.")
+        error != null -> EmptyState("Couldn't load channels", error, action = "Retry", onAction = onRetry)
+        playlists.none { it.lastSyncedAt != null } -> EmptyState("Not synced yet", "Pull down to refresh your playlists.", action = "Sync now", onAction = onRetry)
         else -> EmptyState("No channels", "Your playlists have no live channels.")
     }
 }

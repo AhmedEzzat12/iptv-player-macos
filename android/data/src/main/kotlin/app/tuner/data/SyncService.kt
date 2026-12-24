@@ -92,16 +92,18 @@ public class SyncService(private val library: Library, private val cacheDir: Fil
             val errors = mutableListOf<String>()
             var liveOK = false
             var vodOK = false
+            var fatalLiveFailure = false
             _progress.value = Progress(sourceId, "Loading channels…")
             try {
                 syncLive(source); liveOK = true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                fatalLiveFailure = isFatalSyncFailure(e)
                 errors += HttpClient.describe(e, "Channels failed")
             }
-            // VOD is attempted even if channels failed: a bad live response must not hide movies.
-            if (source.includeVOD && source.kind != Source.Kind.M3U) {
+            // VOD is attempted even if channels failed for a non-fatal reason; unreachable hosts and bad logins fail fast.
+            if (!fatalLiveFailure && source.includeVOD && source.kind != Source.Kind.M3U) {
                 _progress.value = Progress(sourceId, "Loading movies and shows…")
                 try {
                     syncVOD(source); vodOK = true
@@ -113,7 +115,7 @@ public class SyncService(private val library: Library, private val cacheDir: Fil
                     if (text !in errors) errors += "Movies and shows: $text"
                 }
             }
-            if (source.includeLive) {
+            if (liveOK && source.includeLive) {
                 _progress.value = Progress(sourceId, "Updating TV guide…")
                 try {
                     val fresh = library.source(sourceId) ?: source
@@ -180,7 +182,7 @@ public class SyncService(private val library: Library, private val cacheDir: Fil
             }
             Source.Kind.XTREAM -> {
                 val client = XtreamClient(source)
-                val account = client.authenticate()
+                val account = client.authenticate(attempts = 2, retries = 1)
                 var count = 0
                 if (source.includeLive) {
                     val (cats, streams) = coroutineScope {
@@ -297,6 +299,19 @@ public class SyncService(private val library: Library, private val cacheDir: Fil
         val raw = categoryId.substringAfter("${sourceId}_${if (kind == CategoryKind.SERIES) "series" else "vod"}_")
         val (movies, series) = stalkerClient(source).items(sourceId, kind, raw)
         library.appendVOD(movies, series)
+    }
+
+    private fun isFatalSyncFailure(e: Exception): Boolean = when (e) {
+        is HttpException.AuthFailed -> true
+        is HttpException.Status -> e.code == 401 || e.code == 403
+        is java.net.UnknownHostException,
+        is java.net.ConnectException,
+        is java.net.NoRouteToHostException,
+        is java.net.SocketTimeoutException,
+        is java.io.InterruptedIOException,
+        is javax.net.ssl.SSLException,
+        -> true
+        else -> false
     }
 
     private suspend fun loadPlaylist(source: Source, timeoutSeconds: Long = 120): ByteArray = withContext(Dispatchers.IO) {

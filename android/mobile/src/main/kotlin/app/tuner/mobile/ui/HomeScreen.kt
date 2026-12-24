@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -104,6 +105,7 @@ private data class HomeOnNow(val channel: Channel, val program: Program?)
 fun HomeScreen(
     isPlayerOpen: Boolean,
     onOpenSettings: () -> Unit,
+    onOpenPlaylists: () -> Unit,
     onAddPlaylist: (Source.Kind) -> Unit,
     onOpenLive: () -> Unit,
     onOpenMovie: (String) -> Unit,
@@ -115,6 +117,7 @@ fun HomeScreen(
     val palette = AntennaPalette.colors
     val scope = rememberCoroutineScope()
     val sources by rememberSources()
+    val syncProgress by app.sync.progress.collectAsState()
 
     var cwAll by rememberScreenState("home.cw") { emptyList<ContinueWatchingItem>() }
     var onNow by rememberScreenState("home.onNow") { emptyList<HomeOnNow>() }
@@ -417,18 +420,34 @@ fun HomeScreen(
 
                         if (isEmptyLibrary) {
                             item(key = "empty") {
-                                if (playlists.none { it.lastSyncedAt != null }) {
-                                    Column(
+                                val syncing = syncProgress != null && !syncProgress!!.done
+                                val syncError = playlists.firstNotNullOfOrNull { it.lastError }
+                                    ?: if (playlists.any { it.needsPassword }) "Enter your playlist password to sync." else null
+                                when {
+                                    syncing -> Column(
                                         Modifier.fillMaxWidth().padding(vertical = 64.dp, horizontal = 32.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(14.dp),
                                     ) {
                                         CircularProgressIndicator(color = palette.accent)
                                         Text("Getting Your Library Ready", style = MaterialTheme.typography.titleLarge, color = palette.inkPrimary)
-                                        Text("Syncing your playlists in the background.", style = MaterialTheme.typography.bodyMedium, color = palette.inkSecondary)
+                                        Text(syncProgress?.step ?: "Syncing your playlists in the background.", style = MaterialTheme.typography.bodyMedium, color = palette.inkSecondary)
                                     }
-                                } else {
-                                    EmptyState(
+                                    syncError != null -> EmptyState(
+                                        title = "Couldn't load your playlist",
+                                        detail = syncError,
+                                        action = "Check playlists",
+                                        scrollable = false,
+                                        onAction = onOpenPlaylists,
+                                    )
+                                    playlists.none { it.lastSyncedAt != null } -> EmptyState(
+                                        title = "Not synced yet",
+                                        detail = "Pull down to refresh or check your playlist settings.",
+                                        action = "Retry sync",
+                                        scrollable = false,
+                                        onAction = { scope.launch { playlists.forEach { app.sync.sync(it.id) } } },
+                                    )
+                                    else -> EmptyState(
                                         title = "Nothing Here Yet",
                                         detail = "Browse your live channels or add a playlist with movies and shows.",
                                         action = "Browse Live TV",

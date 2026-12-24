@@ -66,6 +66,10 @@ public class HttpClient(userAgent: String? = null, public val timeoutSeconds: Lo
                 if (attempt > retries) throw e
             } catch (e: HttpException.BadURL) {
                 throw e
+            } catch (e: java.net.UnknownHostException) {
+                throw e
+            } catch (e: javax.net.ssl.SSLException) {
+                throw e
             } catch (e: IOException) {
                 attempt++
                 if (attempt > retries) throw e

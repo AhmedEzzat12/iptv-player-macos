@@ -426,7 +426,7 @@ fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CinemaBadge(f.kind.displayName, palette.surface2, palette.accent)
-            Field("Name", f.name, words = true) { edit(f.copy(name = it)) }
+            Field("Name", f.name, words = true) { edit(f.copy(name = it.replace(NEWLINES, " "))) }
             val isFile = f.url.startsWith("file://")
             if (isFile) {
                 Surface(shape = RoundedCornerShape(12.dp), color = palette.surface1, border = BorderStroke(0.75.dp, palette.hairline), modifier = Modifier.fillMaxWidth()) {
@@ -452,10 +452,10 @@ fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
                     if (!isFile) CinemaSecondaryButton("Choose M3U file…", onClick = { pickFile.launch(arrayOf("*/*")) })
                 }
                 Source.Kind.XTREAM -> {
-                    Field("Username", f.username) { edit(f.copy(username = it)) }
-                    PasswordField(if (saved?.password != null) "Password (empty keeps saved)" else "Password", f.password) { edit(f.copy(password = it)) }
+                    Field("Username", f.username) { edit(f.withUsername(it)) }
+                    PasswordField(if (saved?.password != null) "Password (empty keeps saved)" else "Password", f.password) { edit(f.withPassword(it)) }
                 }
-                Source.Kind.STALKER -> Field("MAC address", f.mac) { edit(f.copy(mac = it.uppercase())) }
+                Source.Kind.STALKER -> Field("MAC address", f.mac) { edit(f.copy(mac = it.replace(NEWLINES, "").uppercase())) }
             }
 
             TextButton(onClick = { advanced = !advanced }) {
@@ -467,8 +467,8 @@ fun PlaylistEditorScreen(id: String?, kind: Source.Kind, onDone: () -> Unit) {
                         Toggle("Include live TV", f.includeLive) { edit(f.copy(includeLive = it)) }
                         if (f.kind != Source.Kind.M3U) Toggle("Include movies and shows", f.includeVOD) { edit(f.copy(includeVOD = it)) }
                         Toggle("Load provider guide automatically", f.autoLoadEPG) { edit(f.copy(autoLoadEPG = it)) }
-                        Field("Guide (XMLTV) URL", f.epgURL, KeyboardType.Uri) { edit(f.copy(epgURL = it)) }
-                        Field("User agent", f.userAgent) { edit(f.copy(userAgent = it)) }
+                        Field("Guide (XMLTV) URL", f.epgURL, KeyboardType.Uri) { edit(f.copy(epgURL = it.replace(NEWLINES, ""))) }
+                        Field("User agent", f.userAgent) { edit(f.copy(userAgent = it.replace(NEWLINES, " "))) }
                         Field("Backup server URLs, one per line", f.backupURLs, KeyboardType.Uri, singleLine = false) { edit(f.copy(backupURLs = it)) }
                     }
                 }
@@ -601,6 +601,7 @@ private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
+private val NEWLINES = Regex("[\\r\\n]+")
 private fun count(n: Int, what: String) = if (n == 1) "1 $what" else "$n ${what}s"
 private fun playlistFolder(context: Context) = File(context.filesDir, "playlists")
 
